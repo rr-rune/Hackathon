@@ -62,7 +62,7 @@ export function DirectoryFeed({
 
       {/* Active on campus strip */}
       <div className="mb-4 rounded-2xl border border-line bg-card p-3">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Active on campus now</h3>
+        <h3 className="mb-2 font-mono text-[12px] font-bold uppercase tracking-[0.1em] text-muted">Active on campus now</h3>
         {active.length === 0 ? (
           <p className="text-sm text-muted">No one is active right now. Check back between classes.</p>
         ) : (

@@ -109,7 +109,7 @@ export function SessionsPreview({
           </ul>
         ))}
 
-      <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">Suggested meetup spots</h3>
+      <h3 className="mt-5 font-mono text-[12px] font-bold uppercase tracking-[0.1em] text-muted">Suggested meetup spots</h3>
       <ul className="mt-2 grid grid-cols-1 gap-2">
         {slots.map((slot) => (
           <li key={slot.id} className="flex items-center gap-3 rounded-2xl bg-canvas px-3 py-2.5">

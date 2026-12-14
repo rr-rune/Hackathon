@@ -120,7 +120,7 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 | File | Purpose |
 |---|---|
 | `home-page.tsx` | Loads students, matches, sessions and orgs; holds which modal is open; lays out the page (one column on phones, sidebar + main + right rail on desktop). |
-| `campus-pass-card.tsx` | The hero: a Maroon ID-card design with guilloché linework, contactless mark, tap code in mono, gold credit seal, and the Tap / Enter Code buttons. |
+| `campus-pass-card.tsx` | The hero, drawn like a real HAU ID: lanyard slot, ID-photo box, varsity-lettered name, typewritten fields, barcode + tap code, gold credit stamp, Tap / Enter Code buttons. |
 | `tap-connect-preview.tsx` | Interactive handshake: press Play and two mini passes slide together, then the overlap chips appear. |
 | `connect-modal.tsx` | The Tap / Enter Code modal. Handles matched, no overlap, unknown code, NFC not supported and network error. Code field always visible. |
 | `smart-matches.tsx` | Top matches, each with a gold one-sentence "why". |
@@ -135,7 +135,7 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 ### Shared (`components/shared/`)
 | File | Purpose |
 |---|---|
-| `graphics.tsx` | Hand-made inline SVGs: PeerLink emblem (two interlocking links), guilloché security pattern (drawn from a spirograph formula), contactless mark, Learning Credits coin seal. No image files. |
+| `graphics.tsx` | Hand-made inline SVGs: PeerLink emblem (two woven links), guilloché security pattern (spirograph formula), contactless mark, Learning Credits gold rubber stamp (ink texture via SVG filter), ID barcode generated from the tap code. No image files. |
 | `button.tsx` | Primary (maroon), secondary, gold and ghost buttons, ≥44px tall, press feedback. |
 | `avatar.tsx` | Initials avatars (no photos stored). |
 | `skill-tag.tsx` | Pastel Can Teach (green) / Wants to Learn (blue) tags. |
@@ -146,8 +146,8 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 ### Edited create-next-app files
 | File | Change |
 |---|---|
-| `app/layout.tsx` | Fonts: **Space Grotesk** (headings, wordmark, credit numbers), **DM Sans** (body), **JetBrains Mono** (tap codes). Mobile viewport with `viewport-fit=cover`. |
-| `app/globals.css` | HAU colour tokens (Section 7), card depth shadows, focus rings, safe-area helpers, handshake animation, reduced-motion off switch. |
+| `app/layout.tsx` | Fonts from HAU student life: **Graduate** (varsity-jacket lettering: wordmark, names, headings, credit numbers), **Atkinson Hyperlegible Next** (body, built for legibility), **Courier Prime** (registrar typewriter: tap codes, field labels), **Kalam** (pen note, only on "Perfect swap!"). Mobile viewport with `viewport-fit=cover`. |
+| `app/globals.css` | HAU colour tokens (Section 7), `.yellow-pad` ruled-paper match notes, lanyard slot, card depth, focus rings, safe-area helpers, handshake + stamp animations, reduced-motion off switch. |
 | `app/page.tsx` | **Deleted.** It was the create-next-app placeholder and clashed with `app/(pages)/page.tsx` (both are `/`). |
 
 ### Shared files touched (please review)
@@ -182,4 +182,4 @@ npm run dev        # http://localhost:3000
 Mock data lives in browser memory, so a page refresh resets the demo.
 
 ## External resources used (for the System Summary)
-Next.js, React, Tailwind CSS, lucide-react (ISC), Google Fonts via `next/font`: Space Grotesk, DM Sans, JetBrains Mono (all SIL Open Font License).
+Next.js, React, Tailwind CSS, lucide-react (ISC), Google Fonts via `next/font`: Graduate, Atkinson Hyperlegible Next, Courier Prime, Kalam (all SIL Open Font License).

@@ -33,7 +33,7 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className={`inline-grid shrink-0 place-items-center rounded-full font-display font-bold ${dims} ${tone} ${
+      className={`inline-grid shrink-0 place-items-center rounded-full font-display ${dims} ${tone} ${
         ring ? "ring-2 ring-gold ring-offset-2 ring-offset-card" : ""
       }`}
     >

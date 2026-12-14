@@ -183,11 +183,11 @@ export function ConnectModal({
               <Avatar name={result.other.name} />
             </div>
             {result.kind === "matched" ? (
-              <div className="mt-3 rounded-xl bg-gold-50 p-3 ring-1 ring-gold/40">
-                <p className="flex items-center gap-2 font-semibold">
+              <div className="yellow-pad mt-3 rounded-lg py-[0.6rem] pl-9 pr-3 leading-6 ring-1 ring-gold/40">
+                <p className="flex items-center gap-2 font-display text-lg text-maroon">
                   <CheckCircle2 className="size-5 text-gold-800" aria-hidden="true" /> You matched!
                 </p>
-                <p className="mt-1 text-sm">{matchReason(result.match)}</p>
+                <p className="text-[15px]">{matchReason(result.match)}</p>
               </div>
             ) : (
               <p className="mt-3 flex items-start gap-2 rounded-xl bg-canvas p-3 text-sm">

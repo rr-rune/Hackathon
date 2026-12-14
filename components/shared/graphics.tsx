@@ -5,7 +5,8 @@
  *   PeerLinkEmblem  the logo: two interlocking links inside a seal, i.e. two students connecting
  *   Guilloche       fine "security print" linework like on a real ID card (drawn with math, below)
  *   ContactlessMark the NFC tap symbol
- *   CreditSeal      the gold Learning Credits coin with the number in the middle
+ *   CreditStamp     the Learning Credits count, drawn as a gold registrar rubber stamp
+ *   IdBarcode       the barcode strip found on real school IDs, generated from the tap code
  *
  * All are decorative (aria-hidden) unless they carry a number; the numbers are also
  * given as real text for screen readers.
@@ -78,35 +79,61 @@ export function ContactlessMark({ className = "" }: { className?: string }) {
 }
 
 /**
- * Gold credit coin. Ring text reads "LEARNING CREDITS" around a big number,
- * like a university seal. Gold background + ink text = 6.85:1 contrast.
+ * Learning Credits as a registrar's rubber stamp in gold ink, pressed slightly crooked.
+ * An SVG turbulence filter roughens the edges so it reads as ink, not a vector badge.
+ * Pale gold (#FDE68A) on the maroon pass = 6.9:1 contrast. The number is real text.
  */
-export function CreditSeal({ credits, size = 104 }: { credits: number; size?: number }) {
+export function CreditStamp({ credits, size = 108 }: { credits: number; size?: number }) {
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden="true">
+    <div className="relative shrink-0 -rotate-[9deg]" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden="true" className="absolute inset-0">
         <defs>
-          <path id="seal-ring" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0" />
-          <radialGradient id="seal-face" cx="35%" cy="30%" r="80%">
-            <stop offset="0%" stopColor="#E3B759" />
-            <stop offset="60%" stopColor="#CC9831" />
-            <stop offset="100%" stopColor="#B07F22" />
-          </radialGradient>
+          <filter id="ink-rough" x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" />
+          </filter>
+          <path id="stamp-top" d="M18,60 a42,42 0 0,1 84,0" />
+          <path id="stamp-bottom" d="M14,60 a46,46 0 0,0 92,0" />
         </defs>
-        <circle cx="60" cy="60" r="58" fill="url(#seal-face)" />
-        <circle cx="60" cy="60" r="55" fill="none" stroke="#111827" strokeOpacity="0.55" strokeWidth="0.8" />
-        {/* milled coin edge */}
-        <circle cx="60" cy="60" r="57" fill="none" stroke="#111827" strokeOpacity="0.25" strokeWidth="2" strokeDasharray="0.8 2.2" />
-        <circle cx="60" cy="60" r="34" fill="none" stroke="#111827" strokeOpacity="0.55" strokeWidth="0.8" />
-        <text fill="#111827" fontSize="9.5" fontWeight="700" letterSpacing="2.4" style={{ fontFamily: "var(--font-space-grotesk)" }}>
-          <textPath href="#seal-ring" startOffset="0">
-            LEARNING CREDITS · PEER TO PEER ·
-          </textPath>
-        </text>
+        <g filter="url(#ink-rough)" fill="none" stroke="#FDE68A" opacity="0.95">
+          <circle cx="60" cy="60" r="56" strokeWidth="3" />
+          <circle cx="60" cy="60" r="50" strokeWidth="1" />
+          <circle cx="60" cy="60" r="30" strokeWidth="1.4" />
+          <text fill="#FDE68A" stroke="none" fontSize="10.5" letterSpacing="1.6" style={{ fontFamily: "var(--font-courier)", fontWeight: 700 }}>
+            <textPath href="#stamp-top" startOffset="50%" textAnchor="middle">LEARNING CREDITS</textPath>
+          </text>
+          <text fill="#FDE68A" stroke="none" fontSize="9" letterSpacing="2.2" style={{ fontFamily: "var(--font-courier)", fontWeight: 700 }}>
+            <textPath href="#stamp-bottom" startOffset="50%" textAnchor="middle">★ HAU ★ PEER ★</textPath>
+          </text>
+        </g>
       </svg>
-      <span className="tabular absolute inset-0 grid place-items-center font-display text-4xl font-bold leading-none text-ink" style={{ fontSize: size * 0.36 }}>
+      <span className="tabular absolute inset-0 grid place-items-center font-display leading-none text-gold-200" style={{ fontSize: size * 0.34 }}>
         {credits}
       </span>
     </div>
+  );
+}
+
+/**
+ * Barcode strip like the one printed on HAU IDs. Purely decorative: bar widths are
+ * worked out from the characters of the tap code, so each student's strip differs.
+ */
+export function IdBarcode({ code, className = "" }: { code: string; className?: string }) {
+  const bars: { x: number; w: number }[] = [];
+  let x = 0;
+  for (const ch of code) {
+    const n = ch.charCodeAt(0);
+    for (let bit = 0; bit < 4; bit++) {
+      const w = ((n >> bit) & 1) + 1; // 1 or 2 units wide
+      bars.push({ x, w });
+      x += w + 1 + ((n >> (bit + 2)) & 1); // gap of 1 or 2
+    }
+  }
+  return (
+    <svg viewBox={`0 0 ${x} 20`} preserveAspectRatio="none" aria-hidden="true" className={className}>
+      {bars.map((b, i) => (
+        <rect key={i} x={b.x} y="0" width={b.w} height="20" fill="currentColor" />
+      ))}
+    </svg>
   );
 }

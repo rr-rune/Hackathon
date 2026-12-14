@@ -49,7 +49,7 @@ export function Modal({
       <div className="pb-safe p-5 sm:p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 id={titleId} className="font-display text-xl font-bold tracking-[-0.02em]">
+            <h2 id={titleId} className="font-display text-xl">
               {title}
             </h2>
             {description && (

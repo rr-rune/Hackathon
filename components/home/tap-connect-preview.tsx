@@ -25,7 +25,7 @@ function MiniPass({ name, program, code, side }: { name: string; program: string
     <div className={`hs-${side} bg-hau-pass relative w-[46%] overflow-hidden rounded-2xl p-3 text-white shadow-lg`}>
       <Guilloche className="pointer-events-none absolute -right-10 -top-10 size-32 text-gold-200 opacity-20" />
       <p className="relative text-[10px] font-bold uppercase tracking-[0.18em] text-gold-200">HAU Pass</p>
-      <p className="relative mt-3 truncate font-display text-lg font-bold leading-tight">{firstName(name)}</p>
+      <p className="relative mt-3 truncate font-display text-lg leading-tight">{firstName(name)}</p>
       <p className="relative truncate text-[11px] text-white/85">{program.replace("BS ", "")}</p>
       <p className="relative mt-2 font-mono text-[11px] font-bold tracking-wider text-gold-200">{code}</p>
     </div>

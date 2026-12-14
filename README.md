@@ -14,7 +14,7 @@ The full concept, rules and API contract are in [CLAUDE.md](CLAUDE.md), the team
 
 ## Tech stack
 
-Next.js (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres) · Web NFC · lucide-react · Google Fonts (Space Grotesk, DM Sans, JetBrains Mono)
+Next.js (App Router, TypeScript) · Tailwind CSS · Supabase (Postgres) · Web NFC · lucide-react · Google Fonts (Graduate, Atkinson Hyperlegible Next, Courier Prime, Kalam)
 
 ## Run it locally
 
