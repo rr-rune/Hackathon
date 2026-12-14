@@ -3,15 +3,54 @@
 Read this before editing UI code. Ownership follows **CLAUDE.md Section 4 (Folder ownership)** and **Section 13 (Working rules)**.
 Every front-end file starts with a header line `OWNER: Front end · Created by Dang in Step 1 (branch frontend)`, so you can tell at a glance whose file it is.
 
+## Whole project structure (standard Next.js App Router layout)
+
+```
+app/
+├── (pages)/            FRONT END  pages users see (route group, not in the URL)
+│   └── page.tsx                   "/" homepage
+├── api/                BACK END   REST routes (Section 6), server only
+│   ├── students/  match/  connect/  skills/  sessions/  orgs/  health/
+├── nfc-test/           BACK END   Pau's Web NFC hardware test page (/nfc-test)
+├── layout.tsx          FRONT END  fonts + viewport (wraps every page)
+└── globals.css         FRONT END  HAU design tokens
+components/             FRONT END  layout/ · home/ · shared/
+hooks/                  FRONT END  React hooks
+lib/
+├── api.ts              FRONT END  the only file the UI uses to get data
+├── mock-data.ts        FRONT END  demo data for offline/mock mode
+└── db/                 BACK END   Supabase client, matching, response + validation helpers
+public/                 SHARED     static files
+CLAUDE.md, README.md, package.json, configs   SHARED
+FRONTEND_FILES.md, BACKEND_HANDOFF.md         FRONT END docs
+```
+
+How a request flows:
+`component → hooks/use-async → lib/api.ts → fetch('/api/...') → app/api/*/route.ts → lib/db/* → Supabase`
+
 ## Boundary: do not touch from the front end
 
 | Path | Owner | Status on this branch |
 |---|---|---|
-| `app/api/` | Back end (Pau, `backend` branch) | **Untouched** |
-| `lib/db/` | Back end (Pau, `backend` branch) | **Untouched** |
-| `supabase/` | Back end (Pau, `backend` branch) | **Untouched** (does not exist yet) |
-| `types/index.ts` | Shared (change only together) | **Untouched** (does not exist yet; front-end types live in `lib/api.ts` for now) |
+| `app/api/` | Back end (Pau) | **Untouched** (merged in from `main` as-is) |
+| `lib/db/` | Back end (Pau) | **Untouched** (merged in from `main` as-is) |
+| `app/nfc-test/` | Back end (Pau) | **Untouched** |
+| `supabase/` | Back end (Pau) | Not in the repo yet |
+| `types/index.ts` | Shared (change only together) | Not in the repo yet; front-end types live in `lib/api.ts` |
 | `CLAUDE.md`, `README.md`, configs | Shared | **Untouched** |
+
+## Live API or mock data
+
+`lib/api.ts` has two modes, chosen in `.env.local` (git-ignored, never committed):
+
+```bash
+# .env.local
+SUPABASE_URL=...                 # from Pau, server-only
+SUPABASE_SERVICE_ROLE_KEY=...    # from Pau, server-only, never share
+NEXT_PUBLIC_API_MODE=live        # live = Pau's /api routes; leave out (or "mock") for demo data
+```
+
+Restart `npm run dev` after changing it. Mock mode is the safety net for the pitch if Wi-Fi or Supabase fails.
 
 ## Directory tree (front-end files only)
 
@@ -64,7 +103,7 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 | File | Purpose |
 |---|---|
 | `lib/mock-data.ts` | Demo data in the Section 5 shape: Ana + Ben (Section 8 demo pair), 4 more HAU students, LOOP / CSC-SOC / Code Geeks. Also two UI-only lists (active-now strip, meetup slots). |
-| `lib/api.ts` | One typed async function per Section 6 route, each returning `{ ok, code, message, data }`. Uses mock data today; each has a `TODO(backend)` fetch line. Holds the local types and the rule-based match score. |
+| `lib/api.ts` | One typed async function per Section 6 route, each returning `{ ok, code, message, data }`. In live mode it calls Pau's `/api/*` routes; in mock mode it uses `lib/mock-data.ts`. Also reshapes `/api/connect`'s match into the UI's `Match` type, and holds the local types. |
 | `hooks/use-async.ts` | Runs one API call and exposes `loading / error / success` + `reload`. Keeps old data on screen while reloading. |
 | `hooks/use-current-student.ts` | The "I am:" picker (no real login). Saved in localStorage; defaults to Ana. |
 | `hooks/use-directory.ts` | Loads students together with their skills. |

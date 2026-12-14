@@ -8,14 +8,14 @@
 
 ## 1. How the front end talks to data
 
-Every UI component calls **only** the typed async functions in `lib/api.ts`. Today they read and write the in-memory demo data in `lib/mock-data.ts`. Each function has a `TODO(backend):` comment with the exact `fetch()` that replaces its body once your route is live.
+Every UI component calls **only** the typed async functions in `lib/api.ts`. **Your routes are now wired in.** With `NEXT_PUBLIC_API_MODE=live` in `.env.local`, every function calls your `/api/*` route; without it, it falls back to `lib/mock-data.ts`.
 
 ```
-UI component → lib/api.ts function → (today) lib/mock-data.ts
-                                   → (later) fetch('/api/...') → app/api/* → Supabase
+UI component → lib/api.ts → (live) fetch('/api/...') → app/api/* → lib/db/* → Supabase
+                          → (mock) lib/mock-data.ts
 ```
 
-To switch an endpoint over: delete the mock body and uncomment the `fetch` line. The UI does not change as long as the route returns the Section 6 envelope.
+Tested on the `frontend` branch against your routes (with a stand-in database): student list, profile, matches and Enter Code → connect all render correctly.
 
 ## 2. Functions the UI calls (all must return `{ ok, code, message, data }`)
 
@@ -77,11 +77,18 @@ Column names are snake_case, exactly like the tables. Request bodies are camelCa
 
 `lib/mock-data.ts` also exports `activeNowIds` (the "Active on Campus Now" strip) and `suggestedSlots` (meetup suggestions). These are decoration for the homepage preview and are **not** part of the Section 5 model. The back end does not need to store them.
 
-## 7. Already lined up with the `backend` branch
+## 7. Notes from wiring your routes (Dec 15)
+
+- **`/api/connect` match shape.** Your route returns `match: { score, bTeachesAWants, aTeachesBWants, sharedInterests }` (no `student`). `lib/api.ts` reshapes it into `{ student: studentB, theyTeachYouWant, youTeachTheyWant, sharedInterests, score }`, so nothing needs changing. If you rename those keys, tell the front end.
+- **`supabase/` is not in the repo.** The `confirm_session` RPC, table SQL and seed rows live only in your Supabase project. Please commit them (e.g. `supabase/schema.sql`, `supabase/seed.sql`) so anyone can rebuild the database and judges can see the transactional credit logic.
+- **Seed with the mock data.** The UI falls back to the student named "Ana" if the saved id isn't found, so UUID ids are fine. For the demo tap, Ben's `nfc_code` should be `BEN-2402` (or tell us the real codes).
+- **"Active on campus now" and meetup slots** stay front-end preview data in live mode; no table needed.
+
+## 8. Already lined up with your helpers
 
 `lib/db/respond.ts` on `backend` returns the same `{ ok, code, message, data }` envelope and the same `ApiCode` list as `lib/api.ts`. Error codes come back with 4xx/5xx statuses, which is fine: the front end reads the JSON body whatever the status.
 
-## 8. Ready-to-copy starter prompt for the back-end Claude session
+## 9. Ready-to-copy starter prompt for the back-end Claude session
 
 ```text
 Read CLAUDE.md completely and follow every LOCKED section and Section 13 working rule.
@@ -91,9 +98,9 @@ components/, hooks/, lib/api.ts, lib/mock-data.ts, app/layout.tsx, app/globals.c
 Flag any change to types/index.ts or the Section 6 contract before making it.
 
 Read BACKEND_HANDOFF.md and lib/api.ts (front-end bridge, read only). Then:
-1. Build every Section 6 route so its response matches what lib/api.ts returns from mock data
+1. Check every Section 6 route still matches what lib/api.ts expects (see section 7)
    (same data keys, same codes, plain-sentence messages).
-2. Seed Supabase with the same rows as lib/mock-data.ts (Ana ANA-2401 and Ben BEN-2402 at 3 credits).
+2. Commit the schema, confirm_session RPC and seed SQL under supabase/ (Ana ANA-2401, Ben BEN-2402, 3 credits each).
 3. Make POST /api/sessions/[id]/confirm atomic: move credits (teacher +1, learner -1) and set
    status 'completed' in one transaction, only when both sides have confirmed, never twice.
 4. Keep SUPABASE_SERVICE_ROLE_KEY server-only. Do not let /api/health break `npm run build`

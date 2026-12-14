@@ -21,7 +21,7 @@ import { useCurrentStudent } from "@/hooks/use-current-student";
 import { useDirectory, type StudentWithSkills } from "@/hooks/use-directory";
 import { AppNav, type NavKey } from "@/components/layout/app-nav";
 import { TopBar } from "@/components/layout/top-bar";
-import { ErrorState, SkeletonCards } from "@/components/shared/states";
+import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
 import { CampusPassCard } from "./campus-pass-card";
 import { ConnectModal } from "./connect-modal";
 import { DirectoryFeed } from "./directory-feed";
@@ -38,8 +38,18 @@ export function HomePage() {
   const refresh = () => setVersion((v) => v + 1);
 
   const directory = useDirectory(version);
-  const matches = useAsync(() => getMatches(studentId), [studentId, version]);
-  const sessions = useAsync(() => getSessions({ studentId }), [studentId, version]);
+  const people = directory.data ?? [];
+
+  // Who "I am". If the saved id isn't in the list (e.g. the real database uses
+  // different ids than the mock data), fall back to Ana, then to the first student.
+  const me =
+    people.find((p) => p.id === studentId) ??
+    people.find((p) => p.name.toLowerCase().startsWith("ana")) ??
+    people[0];
+  const myId = me?.id ?? studentId;
+
+  const matches = useAsync(() => getMatches(myId), [myId, version]);
+  const sessions = useAsync(() => getSessions({ studentId: myId }), [myId, version]);
   const orgs = useAsync(() => getOrgs(), []);
 
   const [nav, setNav] = useState<NavKey>("home");
@@ -48,8 +58,6 @@ export function HomePage() {
   const [requestFor, setRequestFor] = useState<{ peer: StudentWithSkills; match?: Match } | null>(null);
   const [viewing, setViewing] = useState<{ peer: StudentWithSkills; match?: Match } | null>(null);
 
-  const people = directory.data ?? [];
-  const me = people.find((p) => p.id === studentId);
   const matchList = matches.data?.matches ?? [];
   const top = matchList[0];
 
@@ -63,7 +71,7 @@ export function HomePage() {
 
   return (
     <div id="top" className="min-h-dvh">
-      <TopBar students={people} currentId={studentId} onChange={setStudentId} />
+      <TopBar students={people} currentId={myId} onChange={setStudentId} />
 
       <div className="mx-auto max-w-7xl px-4 pb-36 pt-5 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:pb-12">
         <AppNav
@@ -78,7 +86,7 @@ export function HomePage() {
           {directory.status === "loading" && <SkeletonCards count={3} label="Loading PeerLink" />}
           {directory.status === "error" && <ErrorState message={directory.error} onRetry={directory.reload} />}
           {directory.status === "success" && !me && (
-            <ErrorState message="We couldn't find that profile. Pick another name from “I am:”." onRetry={() => setStudentId("stu-ana")} />
+            <EmptyState title="No students yet" body="Once students are added to the database, pick yourself from “I am:” to begin." />
           )}
 
           {me && (

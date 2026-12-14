@@ -5,11 +5,12 @@
  * Every function here matches one row of CLAUDE.md Section 6 (API contract) and
  * returns the same envelope the real API will: { ok, code, message, data }.
  *
- * Right now each function reads/writes the in-memory demo data in lib/mock-data.ts.
- * When Pau's routes in app/api/ are ready, replace the body of each function with
- * the fetch() shown in its TODO(backend) comment. UI components never change.
- *
- * Note: mock changes live in browser memory only, so a page refresh resets the demo.
+ * Two modes, picked by the NEXT_PUBLIC_API_MODE environment variable:
+ *   "live" → calls Pau's real routes in app/api/ (Supabase). Use this for the real app.
+ *   "mock" → (default) reads/writes the demo data in lib/mock-data.ts, no database needed.
+ *            Handy offline or if Wi-Fi fails during the pitch. Changes reset on refresh.
+ * Set it in .env.local:  NEXT_PUBLIC_API_MODE=live   (restart `npm run dev` after changing)
+ * UI components never know which mode is on.
  */
 
 import * as db from "./mock-data";
@@ -103,6 +104,29 @@ export type ApiResponse<T> = {
 /** Fake network delay so loading states are visible in the demo. */
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 
+/** true when NEXT_PUBLIC_API_MODE=live (read at build time by Next.js). */
+export const LIVE = process.env.NEXT_PUBLIC_API_MODE === "live";
+
+/** Builds "?a=1&b=2", skipping empty values. */
+const qs = (params: Record<string, string | undefined>) => {
+  const clean = Object.entries(params).filter(([, v]) => v !== undefined && v !== "") as [string, string][];
+  return clean.length ? `?${new URLSearchParams(clean)}` : "";
+};
+
+/**
+ * Calls one of Pau's /api routes and returns its { ok, code, message, data } JSON.
+ * Error statuses (404, 409...) still carry that JSON, so we read the body either way.
+ * If the network or server fails completely we still return the same shape.
+ */
+async function call<T>(path: string, init?: { method: "POST"; body: unknown }): Promise<ApiResponse<T>> {
+  try {
+    const res = await fetch(path, init && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(init.body) });
+    return (await res.json()) as ApiResponse<T>;
+  } catch {
+    return { ok: false, code: "SERVER_ERROR", message: "Can't reach the server. Check your connection and try again." };
+  }
+}
+
 const ok = <T>(data: T, message = "Success"): ApiResponse<T> => ({ ok: true, code: "OK", message, data });
 const fail = <T>(code: ApiCode, message: string): ApiResponse<T> => ({ ok: false, code, message });
 
@@ -141,7 +165,7 @@ export function computeMatch(me: Student, other: Student): Match {
 
 /** GET /api/students?search=&skill= */
 export async function getStudents(params: { search?: string; skill?: string } = {}) {
-  // TODO(backend): return (await fetch(`/api/students?${new URLSearchParams(params)}`)).json();
+  if (LIVE) return call<{ students: Student[] }>(`/api/students${qs(params)}`);
   await delay();
   const search = params.search?.trim().toLowerCase() ?? "";
   const skill = params.skill?.trim() ?? "";
@@ -160,7 +184,7 @@ export async function getStudents(params: { search?: string; skill?: string } = 
 
 /** GET /api/students/[id] */
 export async function getStudentById(id: string) {
-  // TODO(backend): return (await fetch(`/api/students/${id}`)).json();
+  if (LIVE) return call<{ student: Student; skills: Skill[] }>(`/api/students/${encodeURIComponent(id)}`);
   await delay();
   const student = findStudent(id);
   if (!student) return fail<{ student: Student; skills: Skill[] }>("STUDENT_NOT_FOUND", "We couldn't find that student.");
@@ -170,7 +194,7 @@ export async function getStudentById(id: string) {
 
 /** GET /api/students/by-code/[code] — used right after an NFC tap or manual code entry. */
 export async function getStudentByCode(code: string) {
-  // TODO(backend): return (await fetch(`/api/students/by-code/${encodeURIComponent(code)}`)).json();
+  if (LIVE) return call<{ student: Student }>(`/api/students/by-code/${encodeURIComponent(code.trim())}`);
   await delay(400);
   const student = db.students.find((s) => same(s.nfc_code, code));
   if (!student) return fail<{ student: Student }>("STUDENT_NOT_FOUND", "That code doesn't belong to any student yet.");
@@ -179,7 +203,7 @@ export async function getStudentByCode(code: string) {
 
 /** POST /api/skills { studentId, name, type } */
 export async function addSkill(body: { studentId: string; name: string; type: SkillType }) {
-  // TODO(backend): return (await fetch("/api/skills", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  if (LIVE) return call<{ skill: Skill }>("/api/skills", { method: "POST", body });
   await delay();
   if (!body.name.trim() || (body.type !== "teach" && body.type !== "want"))
     return fail<{ skill: Skill }>("BAD_REQUEST", "Skill name and type are required.");
@@ -195,7 +219,7 @@ export async function addSkill(body: { studentId: string; name: string; type: Sk
 
 /** GET /api/match/[studentId] — ranked matches, highest score first, zero-score peers left out. */
 export async function getMatches(studentId: string) {
-  // TODO(backend): return (await fetch(`/api/match/${studentId}`)).json();
+  if (LIVE) return call<{ matches: Match[] }>(`/api/match/${encodeURIComponent(studentId)}`);
   await delay();
   const me = findStudent(studentId);
   if (!me) return fail<{ matches: Match[] }>("STUDENT_NOT_FOUND", "We couldn't find that student.");
@@ -209,7 +233,22 @@ export async function getMatches(studentId: string) {
 
 /** POST /api/connect { studentAId, studentBId } — after a tap, returns both profiles + their match. */
 export async function connectStudents(body: { studentAId: string; studentBId: string }) {
-  // TODO(backend): return (await fetch("/api/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  if (LIVE) {
+    // The route names the overlap from A's point of view (bTeachesAWants / aTeachesBWants)
+    // and leaves out `student`. Reshape it into the same Match the rest of the UI uses.
+    type LiveMatch = { score: number; bTeachesAWants: string[]; aTeachesBWants: string[]; sharedInterests: string[] };
+    const res = await call<{ studentA: Student; studentB: Student; match: LiveMatch }>("/api/connect", { method: "POST", body });
+    if (!res.ok || !res.data) return { ok: false, code: res.code, message: res.message } as ApiResponse<{ studentA: Student; studentB: Student; match: Match }>;
+    const { studentA, studentB, match: m } = res.data;
+    const match: Match = {
+      student: studentB,
+      theyTeachYouWant: m.bTeachesAWants ?? [],
+      youTeachTheyWant: m.aTeachesBWants ?? [],
+      sharedInterests: m.sharedInterests ?? [],
+      score: m.score,
+    };
+    return { ...res, data: { studentA, studentB, match } };
+  }
   await delay();
   const studentA = findStudent(body.studentAId);
   const studentB = findStudent(body.studentBId);
@@ -222,7 +261,7 @@ export async function connectStudents(body: { studentAId: string; studentBId: st
 
 /** POST /api/sessions/request { teacherId, learnerId, skillName } */
 export async function requestSession(body: { teacherId: string; learnerId: string; skillName: string }) {
-  // TODO(backend): return (await fetch("/api/sessions/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  if (LIVE) return call<{ session: Session }>("/api/sessions/request", { method: "POST", body });
   await delay();
   const teacher = findStudent(body.teacherId);
   const learner = findStudent(body.learnerId);
@@ -253,7 +292,7 @@ export async function requestSession(body: { teacherId: string; learnerId: strin
  * The real backend must do the credit move in one transaction (see BACKEND_HANDOFF.md).
  */
 export async function confirmSession(sessionId: string, body: { byStudentId: string }) {
-  // TODO(backend): return (await fetch(`/api/sessions/${sessionId}/confirm`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  if (LIVE) return call<{ session: Session; creditsMoved: boolean }>(`/api/sessions/${encodeURIComponent(sessionId)}/confirm`, { method: "POST", body });
   await delay();
   type Out = { session: Session; creditsMoved: boolean };
   const session = db.sessions.find((s) => s.id === sessionId);
@@ -290,7 +329,7 @@ export async function confirmSession(sessionId: string, body: { byStudentId: str
 
 /** GET /api/sessions?studentId= */
 export async function getSessions(params: { studentId?: string } = {}) {
-  // TODO(backend): return (await fetch(`/api/sessions?${new URLSearchParams(params)}`)).json();
+  if (LIVE) return call<{ sessions: Session[] }>(`/api/sessions${qs(params)}`);
   await delay();
   const sessions = params.studentId
     ? db.sessions.filter((s) => s.teacher_id === params.studentId || s.learner_id === params.studentId)
@@ -300,7 +339,7 @@ export async function getSessions(params: { studentId?: string } = {}) {
 
 /** GET /api/orgs?skill= */
 export async function getOrgs(params: { skill?: string } = {}) {
-  // TODO(backend): return (await fetch(`/api/orgs?${new URLSearchParams(params)}`)).json();
+  if (LIVE) return call<{ orgs: Org[] }>(`/api/orgs${qs(params)}`);
   await delay();
   const skill = params.skill?.trim();
   const orgs = skill ? db.orgs.filter((o) => o.recruiting_skills.some((r) => same(r, skill))) : db.orgs;
