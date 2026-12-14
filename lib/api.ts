@@ -1,0 +1,315 @@
+/**
+ * lib/api.ts — the ONLY way the UI talks to data (FRONT-END OWNED)
+ * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ *
+ * Every function here matches one row of CLAUDE.md Section 6 (API contract) and
+ * returns the same envelope the real API will: { ok, code, message, data }.
+ *
+ * Right now each function reads/writes the in-memory demo data in lib/mock-data.ts.
+ * When Pau's routes in app/api/ are ready, replace the body of each function with
+ * the fetch() shown in its TODO(backend) comment. UI components never change.
+ *
+ * Note: mock changes live in browser memory only, so a page refresh resets the demo.
+ */
+
+import * as db from "./mock-data";
+
+/* ================================================================== */
+/* Types                                                              */
+/* types/index.ts does not exist yet (it is a SHARED file). These are */
+/* local front-end copies of Section 5/6 shapes. When the shared file */
+/* lands, delete these and `export type { ... } from "@/types"`.       */
+/* See BACKEND_HANDOFF.md.                                            */
+/* ================================================================== */
+
+export type Student = {
+  id: string;
+  name: string;
+  program: string;
+  year_level: number;
+  bio: string;
+  interests: string[];
+  nfc_code: string;
+  credits: number;
+};
+
+export type SkillType = "teach" | "want";
+
+export type Skill = {
+  id: string;
+  student_id: string;
+  name: string;
+  type: SkillType;
+};
+
+export type SessionStatus =
+  | "requested"
+  | "teacher_confirmed"
+  | "learner_confirmed"
+  | "completed"
+  | "cancelled";
+
+export type Session = {
+  id: string;
+  teacher_id: string;
+  learner_id: string;
+  skill_name: string;
+  status: SessionStatus;
+  teacher_confirmed_at: string | null;
+  learner_confirmed_at: string | null;
+  scheduled_at?: string | null;
+  location?: string | null;
+  created_at: string;
+};
+
+export type Org = {
+  id: string;
+  name: string;
+  description: string;
+  recruiting_skills: string[];
+};
+
+export type Match = {
+  student: Student;
+  sharedInterests: string[];
+  theyTeachYouWant: string[];
+  youTeachTheyWant: string[];
+  score: number;
+};
+
+export type ApiCode =
+  | "OK"
+  | "STUDENT_NOT_FOUND"
+  | "SKILL_NOT_FOUND"
+  | "SESSION_NOT_FOUND"
+  | "ALREADY_CONFIRMED"
+  | "INSUFFICIENT_CREDITS"
+  | "DUPLICATE_SKILL"
+  | "BAD_REQUEST"
+  | "SERVER_ERROR";
+
+/** The response envelope every endpoint returns (Section 6). */
+export type ApiResponse<T> = {
+  ok: boolean;
+  code: ApiCode;
+  message: string;
+  data?: T;
+};
+
+/* ================================================================== */
+/* Small helpers                                                      */
+/* ================================================================== */
+
+/** Fake network delay so loading states are visible in the demo. */
+const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+
+const ok = <T>(data: T, message = "Success"): ApiResponse<T> => ({ ok: true, code: "OK", message, data });
+const fail = <T>(code: ApiCode, message: string): ApiResponse<T> => ({ ok: false, code, message });
+
+/** Case-insensitive compare, so "figma" and "Figma" count as the same skill. */
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+const findStudent = (id: string) => db.students.find((s) => s.id === id);
+const skillsOf = (studentId: string, type: SkillType) =>
+  db.skills.filter((k) => k.student_id === studentId && k.type === type).map((k) => k.name);
+
+/**
+ * Rule-based match between two students (Section 3 rule 4 + Section 6 scoring):
+ *   teach↔want overlap = 3 points each, shared interest = 1, same program = 1.
+ * No AI. Every point can be explained in one sentence.
+ */
+export function computeMatch(me: Student, other: Student): Match {
+  const myTeach = skillsOf(me.id, "teach");
+  const myWant = skillsOf(me.id, "want");
+  const theirTeach = skillsOf(other.id, "teach");
+  const theirWant = skillsOf(other.id, "want");
+
+  const theyTeachYouWant = theirTeach.filter((s) => myWant.some((w) => same(w, s)));
+  const youTeachTheyWant = myTeach.filter((s) => theirWant.some((w) => same(w, s)));
+  const sharedInterests = me.interests.filter((i) => other.interests.some((j) => same(i, j)));
+  const sameProgram = same(me.program, other.program) ? 1 : 0;
+
+  const score =
+    theyTeachYouWant.length * 3 + youTeachTheyWant.length * 3 + sharedInterests.length + sameProgram;
+
+  return { student: other, sharedInterests, theyTeachYouWant, youTeachTheyWant, score };
+}
+
+/* ================================================================== */
+/* Endpoints (one function per row of Section 6)                      */
+/* ================================================================== */
+
+/** GET /api/students?search=&skill= */
+export async function getStudents(params: { search?: string; skill?: string } = {}) {
+  // TODO(backend): return (await fetch(`/api/students?${new URLSearchParams(params)}`)).json();
+  await delay();
+  const search = params.search?.trim().toLowerCase() ?? "";
+  const skill = params.skill?.trim() ?? "";
+  const students = db.students.filter((s) => {
+    const names = db.skills.filter((k) => k.student_id === s.id).map((k) => k.name);
+    const matchesSearch =
+      !search ||
+      s.name.toLowerCase().includes(search) ||
+      s.program.toLowerCase().includes(search) ||
+      names.some((n) => n.toLowerCase().includes(search));
+    const matchesSkill = !skill || names.some((n) => same(n, skill));
+    return matchesSearch && matchesSkill;
+  });
+  return ok<{ students: Student[] }>({ students });
+}
+
+/** GET /api/students/[id] */
+export async function getStudentById(id: string) {
+  // TODO(backend): return (await fetch(`/api/students/${id}`)).json();
+  await delay();
+  const student = findStudent(id);
+  if (!student) return fail<{ student: Student; skills: Skill[] }>("STUDENT_NOT_FOUND", "We couldn't find that student.");
+  const skills = db.skills.filter((k) => k.student_id === id);
+  return ok({ student, skills });
+}
+
+/** GET /api/students/by-code/[code] — used right after an NFC tap or manual code entry. */
+export async function getStudentByCode(code: string) {
+  // TODO(backend): return (await fetch(`/api/students/by-code/${encodeURIComponent(code)}`)).json();
+  await delay(400);
+  const student = db.students.find((s) => same(s.nfc_code, code));
+  if (!student) return fail<{ student: Student }>("STUDENT_NOT_FOUND", "That code doesn't belong to any student yet.");
+  return ok({ student });
+}
+
+/** POST /api/skills { studentId, name, type } */
+export async function addSkill(body: { studentId: string; name: string; type: SkillType }) {
+  // TODO(backend): return (await fetch("/api/skills", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  await delay();
+  if (!body.name.trim() || (body.type !== "teach" && body.type !== "want"))
+    return fail<{ skill: Skill }>("BAD_REQUEST", "Skill name and type are required.");
+  if (!findStudent(body.studentId)) return fail<{ skill: Skill }>("STUDENT_NOT_FOUND", "We couldn't find that student.");
+  const exists = db.skills.some(
+    (k) => k.student_id === body.studentId && k.type === body.type && same(k.name, body.name),
+  );
+  if (exists) return fail<{ skill: Skill }>("DUPLICATE_SKILL", "You already listed that skill.");
+  const skill: Skill = { id: `sk-${Date.now()}`, student_id: body.studentId, name: body.name.trim(), type: body.type };
+  db.skills.push(skill);
+  return ok({ skill }, "Skill added");
+}
+
+/** GET /api/match/[studentId] — ranked matches, highest score first, zero-score peers left out. */
+export async function getMatches(studentId: string) {
+  // TODO(backend): return (await fetch(`/api/match/${studentId}`)).json();
+  await delay();
+  const me = findStudent(studentId);
+  if (!me) return fail<{ matches: Match[] }>("STUDENT_NOT_FOUND", "We couldn't find that student.");
+  const matches = db.students
+    .filter((s) => s.id !== me.id)
+    .map((s) => computeMatch(me, s))
+    .filter((m) => m.score > 0)
+    .sort((a, b) => b.score - a.score);
+  return ok({ matches });
+}
+
+/** POST /api/connect { studentAId, studentBId } — after a tap, returns both profiles + their match. */
+export async function connectStudents(body: { studentAId: string; studentBId: string }) {
+  // TODO(backend): return (await fetch("/api/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  await delay();
+  const studentA = findStudent(body.studentAId);
+  const studentB = findStudent(body.studentBId);
+  if (!studentA || !studentB)
+    return fail<{ studentA: Student; studentB: Student; match: Match }>("STUDENT_NOT_FOUND", "We couldn't find one of those students.");
+  if (studentA.id === studentB.id)
+    return fail<{ studentA: Student; studentB: Student; match: Match }>("BAD_REQUEST", "That's your own ID. Tap someone else's.");
+  return ok({ studentA, studentB, match: computeMatch(studentA, studentB) }, "Connected");
+}
+
+/** POST /api/sessions/request { teacherId, learnerId, skillName } */
+export async function requestSession(body: { teacherId: string; learnerId: string; skillName: string }) {
+  // TODO(backend): return (await fetch("/api/sessions/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  await delay();
+  const teacher = findStudent(body.teacherId);
+  const learner = findStudent(body.learnerId);
+  if (!teacher || !learner) return fail<{ session: Session }>("STUDENT_NOT_FOUND", "We couldn't find one of those students.");
+  if (!body.skillName.trim()) return fail<{ session: Session }>("BAD_REQUEST", "Pick a skill to learn.");
+  // Section 3 rule 3: a learner with 0 credits cannot request a session.
+  if (learner.credits <= 0)
+    return fail<{ session: Session }>("INSUFFICIENT_CREDITS", "You need at least 1 credit. Teach a session to earn one.");
+  const session: Session = {
+    id: `ses-${Date.now()}`,
+    teacher_id: teacher.id,
+    learner_id: learner.id,
+    skill_name: body.skillName.trim(),
+    status: "requested",
+    teacher_confirmed_at: null,
+    learner_confirmed_at: null,
+    scheduled_at: null,
+    location: null,
+    created_at: new Date().toISOString(),
+  };
+  db.sessions.push(session);
+  return ok({ session }, "Session requested");
+}
+
+/**
+ * POST /api/sessions/[id]/confirm { byStudentId }
+ * Two-sided confirmation (Section 3 rule 2): credits move ONLY when both sides confirm.
+ * The real backend must do the credit move in one transaction (see BACKEND_HANDOFF.md).
+ */
+export async function confirmSession(sessionId: string, body: { byStudentId: string }) {
+  // TODO(backend): return (await fetch(`/api/sessions/${sessionId}/confirm`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+  await delay();
+  type Out = { session: Session; creditsMoved: boolean };
+  const session = db.sessions.find((s) => s.id === sessionId);
+  if (!session) return fail<Out>("SESSION_NOT_FOUND", "We couldn't find that session.");
+  if (session.status === "completed" || session.status === "cancelled")
+    return fail<Out>("ALREADY_CONFIRMED", "This session is already closed.");
+
+  const now = new Date().toISOString();
+  if (body.byStudentId === session.teacher_id) {
+    if (session.teacher_confirmed_at) return fail<Out>("ALREADY_CONFIRMED", "You already confirmed this session.");
+    session.teacher_confirmed_at = now;
+  } else if (body.byStudentId === session.learner_id) {
+    if (session.learner_confirmed_at) return fail<Out>("ALREADY_CONFIRMED", "You already confirmed this session.");
+    session.learner_confirmed_at = now;
+  } else {
+    return fail<Out>("BAD_REQUEST", "Only the teacher or learner can confirm.");
+  }
+
+  let creditsMoved = false;
+  if (session.teacher_confirmed_at && session.learner_confirmed_at) {
+    const teacher = findStudent(session.teacher_id);
+    const learner = findStudent(session.learner_id);
+    if (!teacher || !learner) return fail<Out>("STUDENT_NOT_FOUND", "We couldn't find one of those students.");
+    if (learner.credits <= 0) return fail<Out>("INSUFFICIENT_CREDITS", "The learner has no credits left.");
+    teacher.credits += 1;
+    learner.credits -= 1;
+    session.status = "completed";
+    creditsMoved = true;
+  } else {
+    session.status = session.teacher_confirmed_at ? "teacher_confirmed" : "learner_confirmed";
+  }
+  return ok<Out>({ session, creditsMoved }, creditsMoved ? "Session completed" : "Confirmed. Waiting for the other side.");
+}
+
+/** GET /api/sessions?studentId= */
+export async function getSessions(params: { studentId?: string } = {}) {
+  // TODO(backend): return (await fetch(`/api/sessions?${new URLSearchParams(params)}`)).json();
+  await delay();
+  const sessions = params.studentId
+    ? db.sessions.filter((s) => s.teacher_id === params.studentId || s.learner_id === params.studentId)
+    : db.sessions;
+  return ok<{ sessions: Session[] }>({ sessions });
+}
+
+/** GET /api/orgs?skill= */
+export async function getOrgs(params: { skill?: string } = {}) {
+  // TODO(backend): return (await fetch(`/api/orgs?${new URLSearchParams(params)}`)).json();
+  await delay();
+  const skill = params.skill?.trim();
+  const orgs = skill ? db.orgs.filter((o) => o.recruiting_skills.some((r) => same(r, skill))) : db.orgs;
+  return ok<{ orgs: Org[] }>({ orgs });
+}
+
+/* ================================================================== */
+/* Front-end only helpers (not endpoints)                             */
+/* ================================================================== */
+
+/** UI preview data that has no backend table (Active strip, suggested slots). */
+export const previewData = { activeNowIds: db.activeNowIds, suggestedSlots: db.suggestedSlots };
