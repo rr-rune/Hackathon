@@ -1,26 +1,199 @@
+/*
+ * app/globals.css — HAU design tokens (CLAUDE.md Section 7)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
+ * Tailwind v4: tokens declared in @theme become utilities, e.g. bg-maroon, text-ink, border-line.
+ */
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* Canvas & cards */
+  --color-canvas: #f8f7f5;
+  --color-card: #ffffff;
+  --color-line: #e5e2dc;
+
+  /* Input outlines need 3:1 against white (WCAG 1.4.11): #8c857d = 3.6:1 */
+  --color-field: #8c857d;
+
+  /* Text. muted = 7.3:1 on white, passes WCAG AA */
+  --color-ink: #111827;
+  --color-muted: #57534e;
+
+  /* HAU Maroon (primary actions, active nav, hero card) */
+  --color-maroon: #710e1d;
+  --color-maroon-600: #96162a;
+  --color-maroon-900: #4e0914;
+  --color-maroon-50: #fcecef;
+
+  /* HAU Gold (credits, matches, verified). Gold is a BACKGROUND only, always with ink text. */
+  --color-gold: #cc9831;
+  --color-gold-50: #fdf6e7;
+  --color-gold-200: #fde68a;
+  --color-gold-800: #7a5410;
+  /* Darker gold for thin outlines that carry meaning ("part of your match"): >= 3:1 on every chip tint */
+  --color-gold-600: #b08325;
+
+  /* Pastel chips */
+  --color-teach-bg: #ecfdf5;
+  --color-teach-fg: #065f46;
+  --color-want-bg: #eff6ff;
+  --color-want-fg: #1e3a8a;
+  --color-amber-chip: #fef3c7;
+
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-graduate), ui-serif, Georgia, serif;
+  --font-mono: var(--font-courier), ui-monospace, monospace;
+  --font-hand: var(--font-kalam), cursive;
+
+  /* Tactile depth: a hairline + a soft maroon-tinted drop, so cards sit ON the canvas */
+  --shadow-card: 0 1px 0 0 #e5e2dc, 0 10px 24px -16px rgb(78 9 20 / 0.22);
+  --shadow-lift: 0 1px 0 0 #e5e2dc, 0 18px 36px -18px rgb(78 9 20 / 0.32);
+  --shadow-pass: 0 2px 0 0 #4e0914, 0 28px 48px -22px rgb(78 9 20 / 0.6);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+/* Signature HAU hero gradient */
+.bg-hau-pass {
+  background: linear-gradient(135deg, #710e1d 0%, #96162a 60%, #4e0914 100%);
+}
+
+/* Graduate ships one weight. Never fake-bold it (fake bold smears the slab serifs). */
+.font-display {
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+}
+
+/* Yellow-pad note: the ruled "intermediate pad" every Filipino student writes on.
+   Gold-tint paper, faint rules every 1.5rem, double maroon margin line on the left.
+   Text inside uses leading-6 so it sits on the rules. */
+.yellow-pad {
+  background-color: var(--color-gold-50);
+  background-image:
+    linear-gradient(90deg, transparent 1.4rem, rgb(113 14 29 / 0.45) 1.4rem, rgb(113 14 29 / 0.45) calc(1.4rem + 1px), transparent calc(1.4rem + 1px), transparent calc(1.4rem + 3px), rgb(113 14 29 / 0.45) calc(1.4rem + 3px), rgb(113 14 29 / 0.45) calc(1.4rem + 4px), transparent calc(1.4rem + 4px)),
+    repeating-linear-gradient(180deg, transparent 0, transparent calc(1.5rem - 1px), rgb(204 152 49 / 0.35) calc(1.5rem - 1px), rgb(204 152 49 / 0.35) 1.5rem);
+  background-position: 0 0, 0 0.6rem;
+}
+
+/* Lanyard slot punched through the top of the ID pass */
+.lanyard-slot {
+  background: var(--color-canvas);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.45), 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+/* Credit numbers and codes line up digit-for-digit */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cards lift a little on hover (pointer devices only) and press in on tap */
+.card-tactile {
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+@media (hover: hover) {
+  .card-lift:hover {
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
+  }
+}
+.press {
+  transition: transform 120ms ease, background-color 150ms ease, filter 150ms ease;
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+/* Tap handshake: two ID cards slide together, the contactless waves pulse, overlap appears */
+@keyframes hs-left {
+  0%, 100% { transform: translateX(0) rotate(-4deg); }
+  40%, 70% { transform: translateX(7%) rotate(0deg); }
+}
+@keyframes hs-right {
+  0%, 100% { transform: translateX(0) rotate(4deg); }
+  40%, 70% { transform: translateX(-7%) rotate(0deg); }
+}
+@keyframes hs-wave {
+  0%, 30% { opacity: 0; transform: scale(0.6); }
+  50% { opacity: 1; transform: scale(1); }
+  80%, 100% { opacity: 0; transform: scale(1.25); }
+}
+@keyframes hs-reveal {
+  0%, 55% { opacity: 0; transform: translateY(6px); }
+  75%, 100% { opacity: 1; transform: translateY(0); }
+}
+.hs-play .hs-left { animation: hs-left 2.4s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.hs-play .hs-right { animation: hs-right 2.4s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.hs-play .hs-wave { animation: hs-wave 2.4s ease-out both; }
+.hs-play .hs-reveal { animation: hs-reveal 2.4s ease-out both; }
+.hs-left { transform: rotate(-4deg); }
+.hs-right { transform: rotate(4deg); }
+
+/* Visible keyboard focus everywhere (WCAG 2.4.7 + 1.4.11):
+   maroon ring on light surfaces (11:1), pale gold ring on the maroon pass (6.9:1) */
+:focus-visible {
+  outline: 3px solid var(--color-maroon);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.bg-hau-pass :focus-visible,
+.on-maroon:focus-visible {
+  outline-color: var(--color-gold-200);
+}
+
+/* Placeholder text: 4.8:1 on white (browser default is ~2.5:1) */
+::placeholder {
+  color: #78716c;
+  opacity: 1;
+}
+
+/* Re-stamp: when a credit count or session status changes, the stamp is lifted off
+   the paper (bigger, faint), pressed down hard (slightly squashed), then springs back.
+   Reduced-motion users get the final state instantly (see the media query below). */
+@keyframes seal-pop {
+  0% { transform: scale(1.4) rotate(-10deg); opacity: 0; }
+  45% { transform: scale(0.92) rotate(1deg); opacity: 1; }
+  70% { transform: scale(1.04) rotate(-0.5deg); }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.seal-pop {
+  animation: seal-pop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+/* Bottom nav clears the iPhone home indicator / Android gesture bar */
+.pb-safe {
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+}
+.bottom-safe {
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+/* Hide horizontal scrollbars on swipe strips, keep them scrollable */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Native <dialog> backdrop for preview modals */
+dialog::backdrop {
+  background: rgb(17 24 39 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important; /* looping pings/spinners stop instead of flickering */
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
