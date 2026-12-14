@@ -40,7 +40,7 @@ export function OrgDiscovery({
                 <li key={o.id}>
                   <Link
                     href="/orgs"
-                    className="card-lift flex items-center gap-3 rounded-2xl border border-line p-3 hover:bg-canvas"
+                    className="flex items-center gap-3 rounded-2xl border border-line p-3 hover:bg-canvas transition-colors"
                   >
                     <OrgCrest name={o.name} index={i} size={40} />
                     <span className="min-w-0 flex-1">

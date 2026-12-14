@@ -11,7 +11,7 @@
  * Directory and Orgs ("Could" features, laptop-first) sit under "Explore" in the
  * sidebar and are linked from the homepage sections on phones.
  */
-import { Building2, CalendarClock, Home, Nfc, Sparkles, UserRound, UsersRound } from "lucide-react";
+import { Building2, CalendarClock, Handshake, Home, Nfc, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 
 export type NavKey = "home" | "connect" | "matches" | "sessions" | "profile" | "directory" | "orgs";
@@ -21,7 +21,7 @@ type Item = { key: NavKey; label: string; href: string; Icon: typeof Home };
 const main: Item[] = [
   { key: "home", label: "Home", href: "/", Icon: Home },
   { key: "connect", label: "Tap / Connect", href: "/tap", Icon: Nfc },
-  { key: "matches", label: "Matches", href: "/matches", Icon: Sparkles },
+  { key: "matches", label: "Matches", href: "/matches", Icon: Handshake },
   { key: "sessions", label: "Sessions", href: "/sessions", Icon: CalendarClock },
   { key: "profile", label: "My Profile", href: "/profile", Icon: UserRound },
 ];
@@ -86,7 +86,7 @@ export function AppNav({ active }: { active: NavKey }) {
             <SideLink key={item.key} item={item} on={active === item.key} />
           ))}
         </ul>
-        <p className="mb-1 mt-5 border-t border-line px-3 pt-4 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Explore</p>
+        <p className="mb-1 mt-5 border-t border-line px-3 pt-4 text-xs font-medium text-muted">Explore</p>
         <ul className="grid gap-1">
           {explore.map((item) => (
             <SideLink key={item.key} item={item} on={active === item.key} />

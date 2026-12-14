@@ -376,7 +376,7 @@ export function TapScreen() {
         {(result.kind === "matched" || result.kind === "no-overlap") && (
           <div className="card-tactile rounded-3xl border border-line bg-card p-5 sm:p-6">
             <h2 className="font-display text-2xl">
-              {result.kind === "matched" ? "You matched!" : "No overlap yet"}
+              {result.kind === "matched" ? "You matched" : "No overlap yet"}
             </h2>
 
             {/* Both profiles */}

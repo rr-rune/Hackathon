@@ -92,16 +92,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Cards lift a little on hover (pointer devices only) and press in on tap */
+/* Cards sit on the canvas with a maroon-tinted drop shadow */
 .card-tactile {
   box-shadow: var(--shadow-card);
-  transition: box-shadow 200ms ease, transform 200ms ease;
-}
-@media (hover: hover) {
-  .card-lift:hover {
-    box-shadow: var(--shadow-lift);
-    transform: translateY(-2px);
-  }
+  transition: box-shadow 200ms ease;
 }
 .press {
   transition: transform 120ms ease, background-color 150ms ease, filter 150ms ease;

@@ -31,7 +31,7 @@ export function PeerCard({
   const highlightWant = match?.youTeachTheyWant ?? [];
 
   return (
-    <article aria-labelledby={`peer-${peer.id}`} className="@container card-tactile card-lift rounded-2xl border border-line bg-card p-4">
+    <article aria-labelledby={`peer-${peer.id}`} className="@container card-tactile rounded-2xl border border-line bg-card p-4">
       <div className="flex items-start gap-3">
         <Avatar name={peer.name} ring={active} />
         <div className="min-w-0 flex-1">
@@ -39,7 +39,12 @@ export function PeerCard({
             <h3 id={`peer-${peer.id}`} className="text-[1.05rem] font-bold">
               {peer.name}
             </h3>
-            {active && <span className="text-xs font-semibold text-teach-fg">● On campus now</span>}
+            {active && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-teach-fg">
+                <span className="inline-block size-2 rounded-full bg-teach-fg" aria-hidden="true" />
+                On campus now
+              </span>
+            )}
           </div>
           <p className="text-sm text-muted">{programLine(peer)}</p>
         </div>
@@ -65,7 +70,7 @@ export function PeerCard({
           aria-label={peer.teach.length ? `Request a 1-credit session with ${peer.name}` : undefined}
           className="whitespace-nowrap"
         >
-          {peer.teach.length ? "Request 1-Cr Session" : "Nothing to teach yet"}
+          {peer.teach.length ? "Request session · 1 cr" : "Nothing to teach yet"}
         </Button>
         <Button variant="secondary" onClick={onView} aria-label={`View ${peer.name}'s profile`} className="whitespace-nowrap">
           View Profile
