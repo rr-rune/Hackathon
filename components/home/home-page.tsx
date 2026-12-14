@@ -1,0 +1,145 @@
+"use client";
+
+/**
+ * components/home/home-page.tsx — the PeerLink homepage (Step 1).
+ * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ *
+ * Owns the page state and passes data down to each section:
+ *   - who "I am" (useCurrentStudent)
+ *   - students + skills (useDirectory), matches, sessions, orgs (useAsync + lib/api.ts)
+ *   - which preview modal is open
+ * `version` bumps after anything changes (session requested/confirmed) so every
+ * section reloads and shows fresh credits.
+ *
+ * Layout: phone = one column, sections ordered by importance; desktop (lg) =
+ * left sidebar nav + main column + right rail.
+ */
+import { useState } from "react";
+import { getMatches, getOrgs, getSessions, previewData, type Match } from "@/lib/api";
+import { useAsync } from "@/hooks/use-async";
+import { useCurrentStudent } from "@/hooks/use-current-student";
+import { useDirectory, type StudentWithSkills } from "@/hooks/use-directory";
+import { AppNav, type NavKey } from "@/components/layout/app-nav";
+import { TopBar } from "@/components/layout/top-bar";
+import { ErrorState, SkeletonCards } from "@/components/ui/states";
+import { CampusPassCard } from "./campus-pass-card";
+import { ConnectModal } from "./connect-modal";
+import { DirectoryFeed } from "./directory-feed";
+import { OrgDiscovery } from "./org-discovery";
+import { ProfileModal } from "./profile-modal";
+import { RequestModal } from "./request-modal";
+import { SessionsPreview } from "./sessions-preview";
+import { SmartMatches } from "./smart-matches";
+import { TapConnectPreview } from "./tap-connect-preview";
+
+export function HomePage() {
+  const { studentId, setStudentId } = useCurrentStudent();
+  const [version, setVersion] = useState(0);
+  const refresh = () => setVersion((v) => v + 1);
+
+  const directory = useDirectory(version);
+  const matches = useAsync(() => getMatches(studentId), [studentId, version]);
+  const sessions = useAsync(() => getSessions({ studentId }), [studentId, version]);
+  const orgs = useAsync(() => getOrgs(), []);
+
+  const [nav, setNav] = useState<NavKey>("home");
+  // `n` counts opens; used as a React key so the modal starts fresh every time.
+  const [connect, setConnect] = useState({ open: false, focusCode: false, n: 0 });
+  const [requestFor, setRequestFor] = useState<{ peer: StudentWithSkills; match?: Match } | null>(null);
+  const [viewing, setViewing] = useState<{ peer: StudentWithSkills; match?: Match } | null>(null);
+
+  const people = directory.data ?? [];
+  const me = people.find((p) => p.id === studentId);
+  const matchList = matches.data?.matches ?? [];
+  const top = matchList[0];
+
+  const openTap = () => setConnect((c) => ({ open: true, focusCode: false, n: c.n + 1 }));
+  const openCode = () => setConnect((c) => ({ open: true, focusCode: true, n: c.n + 1 }));
+  const onRequest = (peer: StudentWithSkills, match?: Match) => {
+    setViewing(null);
+    setRequestFor({ peer, match });
+  };
+  const onView = (peer: StudentWithSkills, match?: Match) => setViewing({ peer, match });
+
+  return (
+    <div id="top" className="min-h-dvh">
+      <TopBar students={people} currentId={studentId} onChange={setStudentId} />
+
+      <div className="mx-auto max-w-7xl px-4 pb-36 pt-5 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:pb-12">
+        <AppNav
+          active={nav}
+          onSelect={setNav}
+          onTap={() => {
+            openTap();
+          }}
+        />
+
+        <main className="min-w-0">
+          {directory.status === "loading" && <SkeletonCards count={3} label="Loading PeerLink" />}
+          {directory.status === "error" && <ErrorState message={directory.error} onRetry={directory.reload} />}
+          {directory.status === "success" && !me && (
+            <ErrorState message="We couldn't find that profile. Pick another name from “I am:”." onRetry={() => setStudentId("stu-ana")} />
+          )}
+
+          {me && (
+            // Phone: one flex column, sections ordered with order-*.
+            // Desktop: two-column grid; `contents` wrappers become real columns.
+            <div className="flex min-w-0 flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+              <div className="contents lg:flex lg:flex-col lg:gap-6">
+                <div className="order-1 lg:order-none">
+                  <CampusPassCard me={me} onTap={openTap} onCode={openCode} />
+                </div>
+                <div className="order-3 lg:order-none">
+                  <SmartMatches state={matches} people={people} activeIds={previewData.activeNowIds} onRequest={onRequest} onView={onView} />
+                </div>
+                <div className="order-5 lg:order-none">
+                  <DirectoryFeed me={me} people={people} matches={matchList} activeIds={previewData.activeNowIds} onRequest={onRequest} onView={onView} />
+                </div>
+              </div>
+
+              <aside aria-label="Tap, sessions and orgs" className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-6">
+                <div id="connect" className="order-2 scroll-mt-24 lg:order-none">
+                  <TapConnectPreview me={me} top={top} onTry={openTap} />
+                </div>
+                <div className="order-4 lg:order-none">
+                  <SessionsPreview me={me} people={people} state={sessions} slots={previewData.suggestedSlots} onChanged={refresh} />
+                </div>
+                <div className="order-6 lg:order-none">
+                  <OrgDiscovery me={me} state={orgs} />
+                </div>
+              </aside>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {me && (
+        <>
+          <ConnectModal
+            key={connect.n}
+            open={connect.open}
+            focusCode={connect.focusCode}
+            onClose={() => setConnect((c) => ({ ...c, open: false }))}
+            me={me}
+            demoCode={top?.student.nfc_code}
+            onChanged={refresh}
+          />
+          <RequestModal
+            key={requestFor?.peer.id ?? "none"}
+            peer={requestFor?.peer ?? null}
+            me={me}
+            suggested={requestFor?.match?.theyTeachYouWant[0]}
+            onClose={() => setRequestFor(null)}
+            onChanged={refresh}
+          />
+          <ProfileModal
+            peer={viewing?.peer ?? null}
+            match={viewing?.match}
+            onClose={() => setViewing(null)}
+            onRequest={() => viewing && onRequest(viewing.peer, viewing.match)}
+          />
+        </>
+      )}
+    </div>
+  );
+}
