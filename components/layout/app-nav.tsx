@@ -7,37 +7,24 @@
  *                 indicator / Android gesture bar with env(safe-area-inset-bottom).
  *   Desktop (lg): a sticky left sidebar.
  *
- * For Step 1 the items scroll to homepage sections (or open the Tap modal).
- * TODO(frontend): swap the hrefs to real routes (/connect, /matches, ...) when those pages exist.
+ * Tap / Connect is a real page (/tap). The others still jump to homepage sections.
+ * TODO(frontend): point Matches, Sessions and My Profile at their pages (Steps 2B, 2C).
  */
 import { CalendarClock, Home, Nfc, Sparkles, UserRound } from "lucide-react";
+import Link from "next/link";
 
 export type NavKey = "home" | "connect" | "matches" | "sessions" | "profile";
 
 const items: { key: NavKey; label: string; href: string; Icon: typeof Home }[] = [
-  { key: "home", label: "Home", href: "#top", Icon: Home },
-  { key: "connect", label: "Tap / Connect", href: "#connect", Icon: Nfc },
-  { key: "matches", label: "Matches", href: "#matches", Icon: Sparkles },
-  { key: "sessions", label: "Sessions", href: "#sessions", Icon: CalendarClock },
-  { key: "profile", label: "My Profile", href: "#pass", Icon: UserRound },
+  { key: "home", label: "Home", href: "/", Icon: Home },
+  { key: "connect", label: "Tap / Connect", href: "/tap", Icon: Nfc },
+  { key: "matches", label: "Matches", href: "/#matches", Icon: Sparkles },
+  { key: "sessions", label: "Sessions", href: "/#sessions", Icon: CalendarClock },
+  { key: "profile", label: "My Profile", href: "/#pass", Icon: UserRound },
 ];
 
-export function AppNav({
-  active,
-  onSelect,
-  onTap,
-}: {
-  active: NavKey;
-  onSelect: (k: NavKey) => void;
-  onTap: () => void; // "Tap / Connect" opens the connect preview
-}) {
-  const handle = (k: NavKey) => (e: React.MouseEvent) => {
-    onSelect(k);
-    if (k === "connect") {
-      e.preventDefault();
-      onTap();
-    }
-  };
+export function AppNav({ active, onSelect }: { active: NavKey; onSelect: (k: NavKey) => void }) {
+  const handle = (k: NavKey) => () => onSelect(k);
 
   return (
     <>
@@ -48,7 +35,7 @@ export function AppNav({
             const on = active === key;
             return (
               <li key={key} className="flex-1">
-                <a
+                <Link
                   href={href}
                   onClick={handle(key)}
                   aria-current={on ? "page" : undefined}
@@ -58,7 +45,7 @@ export function AppNav({
                 >
                   <Icon className="size-5" aria-hidden="true" />
                   <span className="text-center">{label}</span>
-                </a>
+                </Link>
               </li>
             );
           })}
@@ -72,7 +59,7 @@ export function AppNav({
             const on = active === key;
             return (
               <li key={key}>
-                <a
+                <Link
                   href={href}
                   onClick={handle(key)}
                   aria-current={on ? "page" : undefined}
@@ -82,7 +69,7 @@ export function AppNav({
                 >
                   <Icon className="size-5" aria-hidden="true" />
                   {label}
-                </a>
+                </Link>
               </li>
             );
           })}

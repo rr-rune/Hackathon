@@ -8,7 +8,9 @@ Every front-end file starts with a header line `OWNER: Front end · Created by D
 ```
 app/
 ├── (pages)/            FRONT END  pages users see (route group, not in the URL)
-│   └── page.tsx                   "/" homepage
+│   ├── layout.tsx                 shared app shell for every page
+│   ├── page.tsx                   "/" homepage
+│   └── tap/page.tsx               "/tap" Tap / Connect screen
 ├── api/                BACK END   REST routes (Section 6), server only
 │   ├── students/  match/  connect/  skills/  sessions/  orgs/  health/
 ├── nfc-test/           BACK END   Pau's Web NFC hardware test page (/nfc-test)
@@ -41,34 +43,37 @@ How a request flows:
 
 ## Live API or mock data
 
-`lib/api.ts` has two modes, chosen in `.env.local` (git-ignored, never committed):
+`lib/api.ts` picks its data source **automatically** when the page loads: it asks `GET /api/students` once. If Supabase answers, the whole session uses Pau's live routes. If not (no keys, no Wi-Fi, database down), it uses the demo data and the top bar shows a dashed **Demo data** tag. It never mixes the two in one session.
 
 ```bash
-# .env.local
+# .env.local  (git-ignored, never committed)
 SUPABASE_URL=...                 # from Pau, server-only
-SUPABASE_SERVICE_ROLE_KEY=...    # from Pau, server-only, never share
-NEXT_PUBLIC_API_MODE=live        # live = Pau's /api routes; leave out (or "mock") for demo data
+SUPABASE_SERVICE_ROLE_KEY=...    # from Pau, server-only, never share or put in client code
+# NEXT_PUBLIC_API_MODE=live      # optional: force live or mock; leave out for automatic
 ```
 
 Restart `npm run dev` after changing it. Mock mode is the safety net for the pitch if Wi-Fi or Supabase fails.
+(We don't probe `/api/health`: it's prerendered at build time and only checks that the keys exist.)
 
 ## Directory tree (front-end files only)
 
 ```
 app/
 ├── (pages)/
-│   └── page.tsx                 "/" route → <HomePage />
+│   ├── layout.tsx               wraps every page in <AppShell>
+│   ├── page.tsx                 "/" route → <HomePage />
+│   └── tap/page.tsx             "/tap" route → <TapScreen />
 ├── layout.tsx                   fonts + mobile viewport        (edited)
 └── globals.css                  HAU tokens, depth, animations  (edited)
 components/
 ├── layout/                      app chrome, shared by every page
+│   ├── app-shell.tsx
 │   ├── top-bar.tsx
 │   └── app-nav.tsx
 ├── home/                        homepage sections (Step 1)
 │   ├── home-page.tsx            container: data + modals + layout
 │   ├── campus-pass-card.tsx
 │   ├── tap-connect-preview.tsx
-│   ├── connect-modal.tsx
 │   ├── smart-matches.tsx
 │   ├── directory-feed.tsx
 │   ├── peer-card.tsx
@@ -78,8 +83,11 @@ components/
 │   ├── profile-modal.tsx
 │   ├── match-reason.ts
 │   └── skill-categories.ts
+├── tap/                         Tap / Connect screen (Step 2A)
+│   └── tap-screen.tsx
 └── shared/                      reusable building blocks for any page
     ├── graphics.tsx             PeerLink SVG emblem, guilloché, contactless mark, credit seal
+    ├── mini-pass.tsx
     ├── button.tsx
     ├── avatar.tsx
     ├── skill-tag.tsx
@@ -87,6 +95,8 @@ components/
     ├── states.tsx
     └── section-heading.tsx
 hooks/
+├── use-app.tsx
+├── use-nfc.ts
 ├── use-active-section.ts
 ├── use-async.ts
 ├── use-current-student.ts
@@ -105,6 +115,8 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 |---|---|
 | `lib/mock-data.ts` | Demo data in the Section 5 shape: Ana + Ben (Section 8 demo pair), 4 more HAU students, LOOP / CSC-SOC / Code Geeks. Also two UI-only lists (active-now strip, meetup slots). |
 | `lib/api.ts` | One typed async function per Section 6 route, each returning `{ ok, code, message, data }`. In live mode it calls Pau's `/api/*` routes; in mock mode it uses `lib/mock-data.ts`. Also reshapes `/api/connect`'s match into the UI's `Match` type, and holds the local types. |
+| `hooks/use-app.tsx` | Shared app state every page reads with `useApp()`: everyone in the directory, who "I am" is, live or demo mode, and `refresh()` after a change. |
+| `hooks/use-nfc.ts` | Web NFC reader (`NDEFReader`, Chrome on Android only). Reads the tag's text record, or its serial number if it has none. Reports idle / scanning / not supported / blocked / error. |
 | `hooks/use-async.ts` | Runs one API call and exposes `loading / error / success` + `reload`. Keeps old data on screen while reloading. |
 | `hooks/use-current-student.ts` | The "I am:" picker (no real login). Saved in localStorage; defaults to Ana. |
 | `hooks/use-directory.ts` | Loads students together with their skills. |
@@ -113,8 +125,9 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 ### Layout (`components/layout/`)
 | File | Purpose |
 |---|---|
-| `top-bar.tsx` | PeerLink emblem + wordmark, verified `HAU · School of Computing` pill, "I am:" dropdown, credits chip. |
-| `app-nav.tsx` | Floating rounded bottom bar on phones (safe-area padding), sidebar rail on `lg:` screens. Items scroll to homepage sections for now. |
+| `app-shell.tsx` | Wraps every page: skip link, top bar, nav, loading/error states, and the `useApp()` data. |
+| `top-bar.tsx` | PeerLink emblem + wordmark, verified `HAU · School of Computing` pill, "I am:" dropdown, credits chip, and a "Demo data" tag when not live. |
+| `app-nav.tsx` | Floating rounded bottom bar on phones (safe-area padding), sidebar rail on `lg:` screens. Real links: Home, `/tap`, and homepage sections (Matches, Sessions, My Profile) until those pages exist. |
 
 ### Homepage (`components/home/`)
 | File | Purpose |
@@ -122,7 +135,6 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 | `home-page.tsx` | Loads students, matches, sessions and orgs; holds which modal is open; lays out the page (one column on phones, sidebar + main + right rail on desktop). |
 | `campus-pass-card.tsx` | The hero, drawn like a real HAU ID: lanyard slot, ID-photo box, varsity-lettered name, typewritten fields, barcode + tap code, gold credit stamp, Tap / Enter Code buttons. |
 | `tap-connect-preview.tsx` | Interactive handshake: press Play and two mini passes slide together, then the overlap chips appear. |
-| `connect-modal.tsx` | The Tap / Enter Code modal. Handles matched, no overlap, unknown code, NFC not supported and network error. Code field always visible. |
 | `smart-matches.tsx` | Top matches, each with a gold one-sentence "why". |
 | `directory-feed.tsx` | Search (visible label), filter pills, Active on Campus Now strip, peer cards. |
 | `peer-card.tsx` | One student card: tags, match banner, Request 1-Cr Session + View Profile. |
@@ -132,10 +144,16 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 | `match-reason.ts` | Turns a match into one sentence. |
 | `skill-categories.ts` | Maps skill names to the filter pills. |
 
+### Tap / Connect (`components/tap/`, route `/tap`)
+| File | Purpose |
+|---|---|
+| `tap-screen.tsx` | Start scanning (Web NFC) + an always-visible registrar "Enter code" field. Five results: matched (two passes + yellow-pad reason + Request session), no overlap yet, unknown code (or your own ID), NFC not supported, network error. Practice link for laptops/iPhones. Replaces the old connect modal. |
+
 ### Shared (`components/shared/`)
 | File | Purpose |
 |---|---|
 | `graphics.tsx` | Hand-made inline SVGs: PeerLink emblem (two woven links), guilloché security pattern (spirograph formula), contactless mark, Learning Credits gold rubber stamp (ink texture via SVG filter), ID barcode generated from the tap code. No image files. |
+| `mini-pass.tsx` | Small HAU pass (name, program, tap code) used on the tap result and the homepage handshake preview. |
 | `button.tsx` | Primary (maroon), secondary, gold and ghost buttons, ≥44px tall, press feedback. |
 | `avatar.tsx` | Initials avatars (no photos stored). |
 | `skill-tag.tsx` | Pastel Can Teach (green) / Wants to Learn (blue) tags. |
@@ -174,12 +192,18 @@ npm run dev        # http://localhost:3000
 ## Demo script check (Section 8)
 
 1. "I am: Ana" → 3 credits, teaches Python, wants Figma.
-2. Tap / Scan Student ID → Start scanning → Demo tap (or Enter Code `BEN-2402`) → "You matched!"
-3. Request Figma session.
+2. Tap / Scan Student ID → `/tap` → Start scanning (Android) or Enter code `BEN-2402` → "You matched!"
+3. Request Figma session → See Sessions.
 4. Switch "I am:" to Ben → Sessions → Confirm → "Waiting for Ana", credits unchanged.
 5. Switch to Ana → Confirm → completed. Ben 4, Ana 2.
 
 Mock data lives in browser memory, so a page refresh resets the demo.
+
+## Notes on Pau's API (Step 2 audit)
+- `/api/students/by-code/[code]` matches the code exactly (case-sensitive). The UI uppercases typed codes; NFC tags are sent as read.
+- `/api/connect` returns `bTeachesAWants` / `aTeachesBWants`; `lib/api.ts` renames them to `theyTeachYouWant` / `youTeachTheyWant`.
+- `/api/connect` rejects tapping your own ID; the tap screen catches that first and says so.
+- `supabase/` SQL and the `confirm_session` function aren't in the repo yet.
 
 ## External resources used (for the System Summary)
 Next.js, React, Tailwind CSS, lucide-react (ISC), Google Fonts via `next/font`: Graduate, Atkinson Hyperlegible Next, Courier Prime, Kalam (all SIL Open Font License).

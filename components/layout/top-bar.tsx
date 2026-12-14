@@ -14,10 +14,12 @@ export function TopBar({
   students,
   currentId,
   onChange,
+  live,
 }: {
   students: Student[];
   currentId: string;
   onChange: (id: string) => void;
+  live?: boolean; // false → show the "Demo data" tag so nobody mistakes mock data for real
 }) {
   const me = students.find((s) => s.id === currentId);
 
@@ -38,6 +40,14 @@ export function TopBar({
         </div>
 
         <div className="ml-auto flex items-center gap-2">
+          {live === false && (
+            <span
+              title="Showing built-in demo data. Add the Supabase keys to .env.local for live data."
+              className="hidden rounded-md border border-dashed border-field px-2 py-1 font-mono text-[12px] font-bold uppercase tracking-[0.08em] text-muted sm:inline-flex"
+            >
+              Demo data
+            </span>
+          )}
           <label htmlFor="i-am" className="text-sm font-semibold text-muted">
             I am:
           </label>
