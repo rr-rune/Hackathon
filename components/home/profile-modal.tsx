@@ -2,14 +2,14 @@
 
 /**
  * components/home/profile-modal.tsx — "View Profile" preview: bio, interests, skills, credits, match reason.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  */
 import type { Match } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
-import { SkillRow } from "@/components/ui/skill-tag";
+import { Avatar } from "@/components/shared/avatar";
+import { Button } from "@/components/shared/button";
+import { Modal } from "@/components/shared/modal";
+import { SkillRow } from "@/components/shared/skill-tag";
 import { matchReason } from "./match-reason";
 
 export function ProfileModal({

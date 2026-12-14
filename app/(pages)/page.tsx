@@ -1,6 +1,6 @@
 /**
  * app/(pages)/page.tsx — the "/" route.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * The (pages) folder is a Next.js route group: it organises front-end pages
  * without adding "/pages" to the URL. All the UI lives in components/home.
  */

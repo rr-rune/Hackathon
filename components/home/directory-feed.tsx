@@ -2,7 +2,7 @@
 
 /**
  * components/home/directory-feed.tsx — Browse directory preview.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *   - Search box with a visible <label> (16px text so iOS doesn't zoom)
  *   - Filter pills: All, Smart Matches, WebDev, Figma, Editing, Photo, Math
  *   - "Active on Campus Now" avatar strip
@@ -13,11 +13,11 @@ import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Match } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
-import { Avatar } from "@/components/ui/avatar";
-import { EmptyState } from "@/components/ui/states";
+import { Avatar } from "@/components/shared/avatar";
+import { EmptyState } from "@/components/shared/states";
 import { PeerCard } from "./peer-card";
 import { firstName } from "./match-reason";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/shared/section-heading";
 import { CATEGORIES, inCategory, type Category } from "./skill-categories";
 
 export function DirectoryFeed({

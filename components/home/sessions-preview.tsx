@@ -2,7 +2,7 @@
 
 /**
  * components/home/sessions-preview.tsx — Sessions + Scheduling preview.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *   1. Your sessions: status, who still needs to confirm, and a Confirm button.
  *      confirmSession() moves credits only when BOTH sides confirm (Section 3 rule 2).
  *   2. Suggested meetup slots with "Propose Time & Spot" (preview only, no API yet).
@@ -11,11 +11,11 @@ import { CalendarClock, Clock, MapPin } from "lucide-react";
 import { useState } from "react";
 import { confirmSession, type Session } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
-import { EmptyState, ErrorState, SkeletonCards } from "@/components/ui/states";
+import { Button } from "@/components/shared/button";
+import { Modal } from "@/components/shared/modal";
+import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
 import { firstName } from "./match-reason";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/shared/section-heading";
 
 type Slot = { id: string; place: string; when: string };
 
@@ -66,7 +66,7 @@ export function SessionsPreview({
   };
 
   return (
-    <section id="sessions" aria-labelledby="sessions-title" className="scroll-mt-24 rounded-3xl border border-line bg-card p-4 sm:p-5">
+    <section id="sessions" aria-labelledby="sessions-title" className="card-tactile scroll-mt-24 rounded-3xl border border-line bg-card p-4 sm:p-5">
       <SectionHeading id="sessions-title" title="Sessions" sub="Credits move only after both of you confirm." />
 
       {notice && (

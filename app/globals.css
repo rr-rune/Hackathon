@@ -1,6 +1,6 @@
 /*
  * app/globals.css — HAU design tokens (CLAUDE.md Section 7)
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * Tailwind v4: tokens declared in @theme become utilities, e.g. bg-maroon, text-ink, border-line.
  */
 @import "tailwindcss";
@@ -34,8 +34,14 @@
   --color-want-fg: #1e3a8a;
   --color-amber-chip: #fef3c7;
 
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  /* Tactile depth: a hairline + a soft maroon-tinted drop, so cards sit ON the canvas */
+  --shadow-card: 0 1px 0 0 #e5e2dc, 0 10px 24px -16px rgb(78 9 20 / 0.22);
+  --shadow-lift: 0 1px 0 0 #e5e2dc, 0 18px 36px -18px rgb(78 9 20 / 0.32);
+  --shadow-pass: 0 2px 0 0 #4e0914, 0 28px 48px -22px rgb(78 9 20 / 0.6);
 }
 
 html {
@@ -51,6 +57,54 @@ body {
 .bg-hau-pass {
   background: linear-gradient(135deg, #710e1d 0%, #96162a 60%, #4e0914 100%);
 }
+
+/* Credit numbers and codes line up digit-for-digit */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cards lift a little on hover (pointer devices only) and press in on tap */
+.card-tactile {
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+@media (hover: hover) {
+  .card-lift:hover {
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
+  }
+}
+.press {
+  transition: transform 120ms ease, background-color 150ms ease, filter 150ms ease;
+}
+.press:active {
+  transform: scale(0.97);
+}
+
+/* Tap handshake: two ID cards slide together, the contactless waves pulse, overlap appears */
+@keyframes hs-left {
+  0%, 100% { transform: translateX(0) rotate(-4deg); }
+  40%, 70% { transform: translateX(7%) rotate(0deg); }
+}
+@keyframes hs-right {
+  0%, 100% { transform: translateX(0) rotate(4deg); }
+  40%, 70% { transform: translateX(-7%) rotate(0deg); }
+}
+@keyframes hs-wave {
+  0%, 30% { opacity: 0; transform: scale(0.6); }
+  50% { opacity: 1; transform: scale(1); }
+  80%, 100% { opacity: 0; transform: scale(1.25); }
+}
+@keyframes hs-reveal {
+  0%, 55% { opacity: 0; transform: translateY(6px); }
+  75%, 100% { opacity: 1; transform: translateY(0); }
+}
+.hs-play .hs-left { animation: hs-left 2.4s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.hs-play .hs-right { animation: hs-right 2.4s cubic-bezier(0.6, 0, 0.3, 1) both; }
+.hs-play .hs-wave { animation: hs-wave 2.4s ease-out both; }
+.hs-play .hs-reveal { animation: hs-reveal 2.4s ease-out both; }
+.hs-left { transform: rotate(-4deg); }
+.hs-right { transform: rotate(4deg); }
 
 /* Visible keyboard focus everywhere (WCAG 2.4.7) */
 :focus-visible {

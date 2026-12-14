@@ -2,7 +2,7 @@
 
 /**
  * components/home/connect-modal.tsx — Tap / Enter Code preview (Step 1).
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *
  * Flow: scan (preview) OR type a code → getStudentByCode → connectStudents → result.
  * Covers every tap result in CLAUDE.md Section 7:
@@ -12,12 +12,13 @@
  * browser supports it and then offers a demo tap. TODO(frontend): use NDEFReader in Step 2.
  * The manual code field is always visible (Section 3 rule 1).
  */
-import { CheckCircle2, CircleSlash, Loader2, Nfc, SearchX, WifiOff } from "lucide-react";
+import { CheckCircle2, CircleSlash, Loader2, SearchX, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { connectStudents, getStudentByCode, requestSession, type Match, type Student } from "@/lib/api";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
+import { Avatar } from "@/components/shared/avatar";
+import { Button } from "@/components/shared/button";
+import { ContactlessMark } from "@/components/shared/graphics";
+import { Modal } from "@/components/shared/modal";
 import { firstName, matchReason } from "./match-reason";
 
 type Result =
@@ -93,8 +94,12 @@ export function ConnectModal({
       <div className="rounded-2xl border border-line bg-canvas p-4 text-center">
         {result.kind === "scanning" ? (
           <div role="status" aria-live="polite">
-            <span className="mx-auto grid size-16 animate-pulse place-items-center rounded-full bg-maroon-50 text-maroon">
-              <Nfc className="size-8" aria-hidden="true" />
+            {/* Radar rings while "scanning" (motion is removed for reduced-motion users) */}
+            <span className="relative mx-auto grid size-16 place-items-center">
+              <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-gold/30" />
+              <span className="relative grid size-16 place-items-center rounded-full bg-maroon text-gold-200">
+                <ContactlessMark className="size-8" />
+              </span>
             </span>
             {result.supported ? (
               <p className="mt-2 text-sm">Ready. Hold the other student’s ID to the back of your phone.</p>
@@ -112,7 +117,7 @@ export function ConnectModal({
         ) : (
           <>
             <span className="mx-auto grid size-16 place-items-center rounded-full bg-maroon-50 text-maroon">
-              <Nfc className="size-8" aria-hidden="true" />
+              <ContactlessMark className="size-8" />
             </span>
             <Button className="mt-3 w-full" onClick={startScan}>
               Start scanning

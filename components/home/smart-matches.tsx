@@ -1,13 +1,13 @@
 /**
  * components/home/smart-matches.tsx — "Your smart matches": top 3 ranked matches,
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * each with its plain-English reason in a gold banner. Data: getMatches().
  */
 import type { Match } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
-import { EmptyState, ErrorState, SkeletonCards } from "@/components/ui/states";
+import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
 import { PeerCard } from "./peer-card";
-import { SectionHeading } from "./section-heading";
+import { SectionHeading } from "@/components/shared/section-heading";
 
 export function SmartMatches({
   state,

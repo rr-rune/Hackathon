@@ -2,7 +2,7 @@
 
 /**
  * hooks/use-current-student.ts — the "I am:" profile picker state.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *
  * There is no real login in the prototype (CLAUDE.md Section 3 rule 5). The user
  * picks who they are from a dropdown. We remember the choice in localStorage so a

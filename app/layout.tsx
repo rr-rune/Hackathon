@@ -1,15 +1,19 @@
 /**
  * app/layout.tsx — root HTML shell for every page.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
- * Loads the two fonts (Plus Jakarta Sans for UI, Fraunces for the wordmark/headings)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
+ * Loads the three PeerLink typefaces (all Google Fonts, self-hosted by next/font):
+ *   Space Grotesk  → headings, wordmark, credit counters (font-display)
+ *   DM Sans        → body text and controls (font-sans)
+ *   JetBrains Mono → NFC / manual tap codes (font-mono)
  * and sets the mobile viewport so iOS/Android render edge to edge (safe areas).
  */
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { DM_Sans, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], display: "swap" });
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], display: "swap" });
+const display = Space_Grotesk({ variable: "--font-space-grotesk", subsets: ["latin"], display: "swap" });
+const body = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"], display: "swap" });
+const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap", weight: ["500", "700"] });
 
 export const metadata: Metadata = {
   title: "PeerLink · HAU",
@@ -25,7 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${fraunces.variable} antialiased`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable} antialiased`}>
       <body className="min-h-dvh bg-canvas font-sans text-ink">{children}</body>
     </html>
   );

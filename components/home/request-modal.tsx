@@ -2,7 +2,7 @@
 
 /**
  * components/home/request-modal.tsx — "Request 1-Cr Session" preview.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * Pick one of the peer's teach skills, see the credit cost, send the request.
  * Calls requestSession() in lib/api.ts, which blocks learners with 0 credits
  * (INSUFFICIENT_CREDITS, Section 3 rule 3). Credits only move later, after BOTH confirm.
@@ -10,8 +10,8 @@
 import { useState } from "react";
 import { requestSession } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/shared/button";
+import { Modal } from "@/components/shared/modal";
 import { firstName } from "./match-reason";
 
 export function RequestModal({

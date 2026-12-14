@@ -1,6 +1,6 @@
 /**
- * components/ui/skill-tag.tsx — GitHub-style pastel tags for "Can Teach" / "Want to Learn".
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * components/shared/skill-tag.tsx — GitHub-style pastel tags for "Can Teach" / "Want to Learn".
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * Green = can teach, blue = wants to learn. Text colours pass 4.5:1 on their tints.
  * `highlight` adds a gold outline when the tag is part of a match.
  */

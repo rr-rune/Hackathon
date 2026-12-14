@@ -1,75 +1,88 @@
+"use client";
+
 /**
- * components/home/tap-connect-preview.tsx — explains Tap-to-Connect at a glance:
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
- * two mini ID cards meeting, and the overlap they unlock instantly.
+ * components/home/tap-connect-preview.tsx — interactive Tap-to-Connect explainer.
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
+ *
+ * Two mini ID cards slide together, the contactless waves pulse, and the overlap
+ * (what each can teach the other) appears. "Play the handshake" replays the
+ * animation by remounting the stage with a new `key`. Animations live in
+ * app/globals.css (.hs-*) and are switched off for reduced-motion users.
  * Uses the current student's best real match from the mock API.
  */
-import { ArrowLeftRight, Nfc } from "lucide-react";
+import { Play } from "lucide-react";
+import { useState } from "react";
 import type { Match } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { SkillTag } from "@/components/ui/skill-tag";
+import { Button } from "@/components/shared/button";
+import { ContactlessMark, Guilloche } from "@/components/shared/graphics";
+import { SectionHeading } from "@/components/shared/section-heading";
+import { SkillTag } from "@/components/shared/skill-tag";
 import { firstName, matchReason } from "./match-reason";
-import { SectionHeading } from "./section-heading";
 
-function MiniId({ name, program, code }: { name: string; program: string; code: string }) {
+function MiniPass({ name, program, code, side }: { name: string; program: string; code: string; side: "left" | "right" }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl border border-line bg-canvas p-3 text-center">
-      <Avatar name={name} />
-      <p className="truncate text-sm font-semibold">{firstName(name)}</p>
-      <p className="w-full truncate text-xs text-muted">{program.replace("BS ", "")}</p>
-      <p className="font-mono text-[11px] text-muted">{code}</p>
+    <div className={`hs-${side} bg-hau-pass relative w-[46%] overflow-hidden rounded-2xl p-3 text-white shadow-lg`}>
+      <Guilloche className="pointer-events-none absolute -right-10 -top-10 size-32 text-gold-200 opacity-20" />
+      <p className="relative text-[10px] font-bold uppercase tracking-[0.18em] text-gold-200">HAU Pass</p>
+      <p className="relative mt-3 truncate font-display text-lg font-bold leading-tight">{firstName(name)}</p>
+      <p className="relative truncate text-[11px] text-white/85">{program.replace("BS ", "")}</p>
+      <p className="relative mt-2 font-mono text-[11px] font-bold tracking-wider text-gold-200">{code}</p>
     </div>
   );
 }
 
 export function TapConnectPreview({ me, top, onTry }: { me: StudentWithSkills; top?: Match; onTry: () => void }) {
-  return (
-    <section aria-labelledby="tap-title" className="rounded-3xl border border-line bg-card p-4 sm:p-5">
-      <SectionHeading id="tap-title" title="Tap to connect" sub="Two IDs touch. Both profiles swap. Overlap shows instantly." />
+  const [run, setRun] = useState(0); // bump to replay the animation
 
-      <div className="flex items-center gap-2">
-        <MiniId name={me.name} program={me.program} code={me.nfc_code} />
-        <div className="flex flex-col items-center gap-1 text-maroon" aria-hidden="true">
-          <Nfc className="size-5" />
-          <ArrowLeftRight className="size-5" />
-        </div>
-        {top ? (
-          <MiniId name={top.student.name} program={top.student.program} code={top.student.nfc_code} />
-        ) : (
-          <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-line p-3 text-center text-xs text-muted">
-            Your next connection
-          </div>
-        )}
-      </div>
+  return (
+    <section aria-labelledby="tap-title" className="card-tactile rounded-3xl border border-line bg-card p-4 sm:p-5">
+      <SectionHeading id="tap-title" title="Tap to connect" sub="Two IDs touch. Profiles swap. Overlap shows instantly." />
 
       {top ? (
-        <div className="mt-3 rounded-xl bg-gold-50 p-3 ring-1 ring-gold/40">
-          <p className="text-sm font-semibold">Preview: you tap {firstName(top.student.name)}</p>
-          <p className="mt-0.5 text-sm">{matchReason(top)}</p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {top.theyTeachYouWant.map((s) => (
-              <SkillTag key={`t-${s}`} name={`Learn ${s}`} type="want" />
-            ))}
-            {top.youTeachTheyWant.map((s) => (
-              <SkillTag key={`y-${s}`} name={`Teach ${s}`} type="teach" />
-            ))}
+        <>
+          <div key={run} className={`${run > 0 ? "hs-play" : ""} rounded-2xl bg-canvas p-4`}>
+            <div className="relative flex items-center justify-between">
+              <MiniPass side="left" name={me.name} program={me.program} code={me.nfc_code} />
+              <span className="hs-wave absolute left-1/2 top-1/2 z-10 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-gold text-ink shadow-md">
+                <ContactlessMark className="size-5" />
+              </span>
+              <MiniPass side="right" name={top.student.name} program={top.student.program} code={top.student.nfc_code} />
+            </div>
+
+            <div className="hs-reveal mt-4" aria-live="polite">
+              <p className="text-sm font-semibold">Overlap with {firstName(top.student.name)}</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {top.theyTeachYouWant.map((s) => (
+                  <SkillTag key={`t-${s}`} name={`You learn ${s}`} type="want" />
+                ))}
+                {top.youTeachTheyWant.map((s) => (
+                  <SkillTag key={`y-${s}`} name={`You teach ${s}`} type="teach" />
+                ))}
+                {top.sharedInterests.map((s) => (
+                  <span key={`i-${s}`} className="rounded-full bg-amber-chip px-2.5 py-1 text-xs font-semibold text-ink">
+                    Both like {s}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
+          <p className="mt-3 text-sm">{matchReason(top)}</p>
+          <div className="mt-4 grid grid-cols-[auto_1fr] gap-2">
+            <Button variant="secondary" onClick={() => setRun((r) => r + 1)} aria-label="Play the tap handshake animation">
+              <Play className="size-4" aria-hidden="true" /> Play
+            </Button>
+            <Button onClick={onTry}>Try a real tap</Button>
+          </div>
+        </>
       ) : (
-        <p className="mt-3 text-sm text-muted">Add a skill you want to learn and your best overlap will show here.</p>
+        <>
+          <p className="text-sm text-muted">Add a skill you want to learn and your best overlap will show here.</p>
+          <Button className="mt-4 w-full" onClick={onTry}>
+            Try a real tap
+          </Button>
+        </>
       )}
-
-      <ol className="mt-4 grid grid-cols-3 gap-2 text-center text-xs font-semibold text-muted">
-        <li className="rounded-xl bg-canvas p-2"><span className="block text-maroon">1</span>Tap IDs</li>
-        <li className="rounded-xl bg-canvas p-2"><span className="block text-maroon">2</span>See overlap</li>
-        <li className="rounded-xl bg-canvas p-2"><span className="block text-maroon">3</span>Book a session</li>
-      </ol>
-
-      <Button className="mt-4 w-full" onClick={onTry}>
-        Try a tap now
-      </Button>
     </section>
   );
 }

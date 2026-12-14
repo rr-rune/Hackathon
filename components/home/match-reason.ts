@@ -1,6 +1,6 @@
 /**
  * components/home/match-reason.ts — turns a Match into one plain-English sentence.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * Matching is rule-based and must always explain itself (CLAUDE.md Section 3 rule 4).
  *
  * Example: "Ben teaches Figma, which you want to learn. You teach Python, which Ben wants."

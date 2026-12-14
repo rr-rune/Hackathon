@@ -2,7 +2,7 @@
 
 /**
  * components/layout/app-nav.tsx — main navigation.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *   Phone/tablet: floating rounded bar at the bottom, lifted above the iOS home
  *                 indicator / Android gesture bar with env(safe-area-inset-bottom).
  *   Desktop (lg): a sticky left sidebar.

@@ -2,12 +2,13 @@
 
 /**
  * components/layout/top-bar.tsx — sticky header.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * Shows the PeerLink wordmark, the verified "HAU · School of Computing" pill,
  * and the "I am:" profile switcher (no real login, CLAUDE.md Section 3 rule 5).
  */
 import { BadgeCheck, ChevronDown } from "lucide-react";
 import type { Student } from "@/lib/api";
+import { PeerLinkEmblem } from "@/components/shared/graphics";
 
 export function TopBar({
   students,
@@ -24,7 +25,12 @@ export function TopBar({
     <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur supports-[backdrop-filter]:bg-canvas/80">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:px-8">
         <div className="flex items-center gap-2.5">
-          <span className="font-display text-2xl font-bold tracking-tight text-maroon">PeerLink</span>
+          <span className="flex items-center gap-2">
+            <PeerLinkEmblem size={34} />
+            <span className="font-display text-[1.55rem] font-bold tracking-[-0.04em] text-ink">
+              Peer<span className="text-maroon">Link</span>
+            </span>
+          </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-gold-50 px-2.5 py-1 text-xs font-semibold text-ink ring-1 ring-gold/50">
             <BadgeCheck className="size-3.5 text-gold-800" aria-hidden="true" />
             HAU · School of Computing
@@ -54,7 +60,7 @@ export function TopBar({
             <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
           </div>
           {me && (
-            <span className="hidden rounded-full bg-gold px-3 py-1.5 text-sm font-bold text-ink sm:inline-flex" aria-label={`${me.credits} learning credits`}>
+            <span className="tabular hidden rounded-full bg-gold px-3 py-1.5 font-display text-sm font-bold text-ink sm:inline-flex" aria-label={`${me.credits} learning credits`}>
               {me.credits} Credits
             </span>
           )}

@@ -1,6 +1,6 @@
 /**
  * lib/api.ts — the ONLY way the UI talks to data (FRONT-END OWNED)
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *
  * Every function here matches one row of CLAUDE.md Section 6 (API contract) and
  * returns the same envelope the real API will: { ok, code, message, data }.

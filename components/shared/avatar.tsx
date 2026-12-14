@@ -1,6 +1,6 @@
 /**
- * components/ui/avatar.tsx — initials avatar (no photos, so no personal images are stored).
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * components/shared/avatar.tsx — initials avatar (no photos, so no personal images are stored).
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * The colour is picked from the name so each person looks consistent everywhere.
  */
 const tones = [
@@ -33,7 +33,7 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className={`inline-grid shrink-0 place-items-center rounded-full font-bold ${dims} ${tone} ${
+      className={`inline-grid shrink-0 place-items-center rounded-full font-display font-bold ${dims} ${tone} ${
         ring ? "ring-2 ring-gold ring-offset-2 ring-offset-card" : ""
       }`}
     >

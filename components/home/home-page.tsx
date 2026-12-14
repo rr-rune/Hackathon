@@ -2,7 +2,7 @@
 
 /**
  * components/home/home-page.tsx — the PeerLink homepage (Step 1).
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *
  * Owns the page state and passes data down to each section:
  *   - who "I am" (useCurrentStudent)
@@ -21,7 +21,7 @@ import { useCurrentStudent } from "@/hooks/use-current-student";
 import { useDirectory, type StudentWithSkills } from "@/hooks/use-directory";
 import { AppNav, type NavKey } from "@/components/layout/app-nav";
 import { TopBar } from "@/components/layout/top-bar";
-import { ErrorState, SkeletonCards } from "@/components/ui/states";
+import { ErrorState, SkeletonCards } from "@/components/shared/states";
 import { CampusPassCard } from "./campus-pass-card";
 import { ConnectModal } from "./connect-modal";
 import { DirectoryFeed } from "./directory-feed";

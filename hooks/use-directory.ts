@@ -2,7 +2,7 @@
 
 /**
  * hooks/use-directory.ts — loads students together with their skills.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *
  * The Section 6 contract returns skills only from GET /api/students/[id], so we
  * fetch the list first, then each profile in parallel. Fine for a campus demo of

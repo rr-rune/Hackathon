@@ -2,7 +2,7 @@
 
 /**
  * hooks/use-async.ts — runs one lib/api.ts call and tracks its state.
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *
  * Every screen must handle loading, empty, error and success (CLAUDE.md Section 7).
  * This hook gives components exactly those states so they never forget one:

@@ -1,6 +1,6 @@
 /**
- * components/ui/states.tsx — the loading / empty / error blocks every section reuses
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * components/shared/states.tsx — the loading / empty / error blocks every section reuses
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * (CLAUDE.md Section 7: every screen handles loading, empty, error, success).
  */
 import { AlertCircle } from "lucide-react";

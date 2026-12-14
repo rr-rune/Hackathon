@@ -1,6 +1,6 @@
 /**
  * lib/mock-data.ts — seeded demo data (FRONT-END OWNED)
- * OWNER: Front end · Created by Dang in Step 1 (branch feat/frontend-homepage)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *
  * This file stands in for the Supabase database until Pau's API routes are live.
  * The shapes follow CLAUDE.md Section 5 (students, skills, sessions, orgs) exactly,
