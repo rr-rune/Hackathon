@@ -59,7 +59,7 @@ export function RequestModal({
             id="req-skill"
             value={skill}
             onChange={(e) => setSkill(e.target.value)}
-            className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-base"
+            className="mt-1.5 min-h-11 w-full rounded-xl border border-field bg-card px-3 text-base"
           >
             {peer.teach.map((s) => (
               <option key={s}>{s}</option>

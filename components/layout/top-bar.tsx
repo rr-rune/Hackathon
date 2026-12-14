@@ -48,7 +48,7 @@ export function TopBar({
               value={currentId}
               onChange={(e) => onChange(e.target.value)}
               disabled={students.length === 0}
-              className="min-h-11 appearance-none rounded-xl border border-line bg-card py-2 pl-3 pr-9 text-base font-semibold"
+              className="min-h-11 appearance-none rounded-xl border border-field bg-card py-2 pl-3 pr-9 text-base font-semibold"
             >
               {students.length === 0 && <option>Loading…</option>}
               {students.map((s) => (
@@ -59,6 +59,10 @@ export function TopBar({
             </select>
             <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
           </div>
+          {/* Announces profile switches to screen readers */}
+          <p className="sr-only" aria-live="polite">
+            {me ? `Now viewing as ${me.name}, ${me.credits} credits` : ""}
+          </p>
           {me && (
             <span className="tabular hidden rounded-full bg-gold px-3 py-1.5 font-display text-sm font-bold text-ink sm:inline-flex" aria-label={`${me.credits} learning credits`}>
               {me.credits} Credits

@@ -16,6 +16,7 @@
  */
 import { useState } from "react";
 import { getMatches, getOrgs, getSessions, previewData, type Match } from "@/lib/api";
+import { useActiveSection } from "@/hooks/use-active-section";
 import { useAsync } from "@/hooks/use-async";
 import { useCurrentStudent } from "@/hooks/use-current-student";
 import { useDirectory, type StudentWithSkills } from "@/hooks/use-directory";
@@ -31,6 +32,8 @@ import { RequestModal } from "./request-modal";
 import { SessionsPreview } from "./sessions-preview";
 import { SmartMatches } from "./smart-matches";
 import { TapConnectPreview } from "./tap-connect-preview";
+
+const SECTION_TO_NAV: Record<string, NavKey> = { pass: "home", connect: "connect", matches: "matches", sessions: "sessions" };
 
 export function HomePage() {
   const { studentId, setStudentId } = useCurrentStudent();
@@ -52,11 +55,13 @@ export function HomePage() {
   const sessions = useAsync(() => getSessions({ studentId: myId }), [myId, version]);
   const orgs = useAsync(() => getOrgs(), []);
 
-  const [nav, setNav] = useState<NavKey>("home");
   // `n` counts opens; used as a React key so the modal starts fresh every time.
   const [connect, setConnect] = useState({ open: false, focusCode: false, n: 0 });
   const [requestFor, setRequestFor] = useState<{ peer: StudentWithSkills; match?: Match } | null>(null);
   const [viewing, setViewing] = useState<{ peer: StudentWithSkills; match?: Match } | null>(null);
+
+  // Highlight the nav item for the section in view (pass → Home).
+  const [nav, setNav] = useActiveSection<NavKey>(SECTION_TO_NAV, "home", !!me);
 
   const matchList = matches.data?.matches ?? [];
   const top = matchList[0];
@@ -71,6 +76,13 @@ export function HomePage() {
 
   return (
     <div id="top" className="min-h-dvh">
+      {/* Keyboard users can jump past the header and nav */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-maroon focus:px-4 focus:py-3 focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
       <TopBar students={people} currentId={myId} onChange={setStudentId} />
 
       <div className="mx-auto max-w-7xl px-4 pb-36 pt-5 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:pb-12">
@@ -82,7 +94,7 @@ export function HomePage() {
           }}
         />
 
-        <main className="min-w-0">
+        <main id="main" tabIndex={-1} className="min-w-0 focus:outline-none">
           {directory.status === "loading" && <SkeletonCards count={3} label="Loading PeerLink" />}
           {directory.status === "error" && <ErrorState message={directory.error} onRetry={directory.reload} />}
           {directory.status === "success" && !me && (
@@ -92,8 +104,8 @@ export function HomePage() {
           {me && (
             // Phone: one flex column, sections ordered with order-*.
             // Desktop: two-column grid; `contents` wrappers become real columns.
-            <div className="flex min-w-0 flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-              <div className="contents lg:flex lg:flex-col lg:gap-6">
+            <div className="flex min-w-0 flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-8">
+              <div className="contents lg:flex lg:flex-col lg:gap-10">
                 <div className="order-1 lg:order-none">
                   <CampusPassCard me={me} onTap={openTap} onCode={openCode} />
                 </div>

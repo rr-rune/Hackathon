@@ -48,12 +48,20 @@ export function PeerLinkEmblem({ size = 36 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
       <rect x="1" y="1" width="38" height="38" rx="11" fill="#710E1D" />
       <rect x="4" y="4" width="32" height="32" rx="8.5" fill="none" stroke="#CC9831" strokeOpacity="0.45" strokeWidth="0.8" strokeDasharray="1.5 2" />
-      {/* left link */}
+      <defs>
+        {/* Area around the lower crossing, where the left link passes OVER the right one */}
+        <clipPath id="pl-over">
+          <rect x="18" y="20" width="8" height="8" />
+        </clipPath>
+      </defs>
+      {/* left link (cream), then right link (gold) on top... */}
       <rect x="8.5" y="14" width="15" height="12" rx="6" fill="none" stroke="#FDE68A" strokeWidth="2.6" />
-      {/* right link, drawn over then partly "under" via the mask gap */}
       <rect x="16.5" y="14" width="15" height="12" rx="6" fill="none" stroke="#CC9831" strokeWidth="2.6" />
-      <path d="M21.5 14.2 L21.5 17" stroke="#710E1D" strokeWidth="3" />
-      <path d="M21.5 14.2 L21.5 16.6" stroke="#FDE68A" strokeWidth="2.6" />
+      {/* ...then redraw the left link only at the lower crossing, so the two links weave */}
+      <g clipPath="url(#pl-over)">
+        <rect x="8.5" y="14" width="15" height="12" rx="6" fill="none" stroke="#710E1D" strokeWidth="4.4" />
+        <rect x="8.5" y="14" width="15" height="12" rx="6" fill="none" stroke="#FDE68A" strokeWidth="2.6" />
+      </g>
     </svg>
   );
 }

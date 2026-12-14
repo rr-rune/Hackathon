@@ -54,7 +54,10 @@ export function CampusPassCard({
             </p>
           </div>
           <div className="text-center">
-            <CreditSeal credits={me.credits} size={96} />
+            {/* New key when the number changes → the seal "stamps" again */}
+            <div key={`${me.id}-${me.credits}`} className="seal-pop">
+              <CreditSeal credits={me.credits} size={96} />
+            </div>
             <p className="sr-only">{me.credits} learning credits</p>
           </div>
         </div>
@@ -70,7 +73,7 @@ export function CampusPassCard({
             <dd className="mt-0.5">{me.teach.join(", ") || "Add a skill to start earning"}</dd>
           </div>
           <div>
-            <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-200">Wants to learn</dt>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-200">Want to learn</dt>
             <dd className="mt-0.5">{me.want.join(", ") || "Nothing yet"}</dd>
           </div>
         </dl>

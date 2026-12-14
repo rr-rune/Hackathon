@@ -110,15 +110,18 @@ export function SessionsPreview({
         ))}
 
       <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">Suggested meetup spots</h3>
-      <ul className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">
+      <ul className="mt-2 grid grid-cols-1 gap-2">
         {slots.map((slot) => (
-          <li key={slot.id} className="w-52 shrink-0 rounded-2xl bg-canvas p-3">
-            <p className="flex items-center gap-1.5 text-sm font-semibold">
-              <MapPin className="size-4 text-maroon" aria-hidden="true" /> {slot.place}
-            </p>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
-              <Clock className="size-4" aria-hidden="true" /> {slot.when}
-            </p>
+          <li key={slot.id} className="flex items-center gap-3 rounded-2xl bg-canvas px-3 py-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-card text-maroon shadow-[0_1px_0_#e5e2dc]" aria-hidden="true">
+              <MapPin className="size-4" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{slot.place}</span>
+              <span className="flex items-center gap-1 text-sm text-muted">
+                <Clock className="size-3.5" aria-hidden="true" /> {slot.when}
+              </span>
+            </span>
           </li>
         ))}
       </ul>

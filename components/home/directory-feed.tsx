@@ -58,7 +58,7 @@ export function DirectoryFeed({
 
   return (
     <section aria-labelledby="dir-title">
-      <SectionHeading id="dir-title" title="Skills on campus" sub="Find who can teach what, right now." />
+      <SectionHeading id="dir-title" title="Browse directory" sub="Search classmates by skill, name or program." />
 
       {/* Active on campus strip */}
       <div className="mb-4 rounded-2xl border border-line bg-card p-3">
@@ -96,7 +96,7 @@ export function DirectoryFeed({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Try “Figma” or “Calculus”"
-          className="min-h-12 w-full rounded-xl border border-line bg-card pl-10 pr-3 text-base"
+          className="min-h-12 w-full rounded-xl border border-field bg-card pl-10 pr-3 text-base"
         />
       </div>
 

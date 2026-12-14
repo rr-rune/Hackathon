@@ -39,13 +39,13 @@ export function OrgDiscovery({
           <ul className="grid grid-cols-1 gap-2">
             {state.data!.orgs.map((o, i) => (
               <li key={o.id} className="rounded-2xl border border-line p-3">
-                <div className="flex items-center gap-3">
+                <div className="flex items-start gap-3">
                   <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${chipTones[i % chipTones.length]}`} aria-hidden="true">
                     <Users className="size-5 text-ink" />
                   </span>
                   <div className="min-w-0">
                     <p className="font-semibold">{o.name}</p>
-                    <p className="truncate text-sm text-muted">Recruiting for {o.recruiting_skills.join(" & ")}</p>
+                    <p className="text-sm text-muted">Recruiting for {o.recruiting_skills.join(" & ")}</p>
                   </div>
                 </div>
                 {fits(o).length > 0 && (

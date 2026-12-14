@@ -145,7 +145,7 @@ export function ConnectModal({
             placeholder="e.g. BEN-2402"
             autoCapitalize="characters"
             autoComplete="off"
-            className="min-h-11 w-full rounded-xl border border-line bg-card px-3 font-mono text-base"
+            className="min-h-11 w-full rounded-xl border border-field bg-card px-3 font-mono text-base"
           />
           <Button type="submit" disabled={!code.trim() || result.kind === "loading"}>
             Connect

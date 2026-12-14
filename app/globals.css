@@ -11,6 +11,9 @@
   --color-card: #ffffff;
   --color-line: #e5e2dc;
 
+  /* Input outlines need 3:1 against white (WCAG 1.4.11): #8c857d = 3.6:1 */
+  --color-field: #8c857d;
+
   /* Text. muted = 7.3:1 on white, passes WCAG AA */
   --color-ink: #111827;
   --color-muted: #57534e;
@@ -106,11 +109,32 @@ body {
 .hs-left { transform: rotate(-4deg); }
 .hs-right { transform: rotate(4deg); }
 
-/* Visible keyboard focus everywhere (WCAG 2.4.7) */
+/* Visible keyboard focus everywhere (WCAG 2.4.7 + 1.4.11):
+   maroon ring on light surfaces (11:1), pale gold ring on the maroon pass (6.9:1) */
 :focus-visible {
-  outline: 3px solid var(--color-gold);
+  outline: 3px solid var(--color-maroon);
   outline-offset: 2px;
   border-radius: 6px;
+}
+.bg-hau-pass :focus-visible,
+.on-maroon:focus-visible {
+  outline-color: var(--color-gold-200);
+}
+
+/* Placeholder text: 4.8:1 on white (browser default is ~2.5:1) */
+::placeholder {
+  color: #78716c;
+  opacity: 1;
+}
+
+/* Credit seal gives a small "stamp" when the number changes */
+@keyframes seal-pop {
+  0% { transform: scale(0.82) rotate(-8deg); }
+  60% { transform: scale(1.06) rotate(2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.seal-pop {
+  animation: seal-pop 420ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 
 /* Bottom nav clears the iPhone home indicator / Android gesture bar */

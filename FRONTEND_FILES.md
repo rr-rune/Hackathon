@@ -87,6 +87,7 @@ components/
     ├── states.tsx
     └── section-heading.tsx
 hooks/
+├── use-active-section.ts
 ├── use-async.ts
 ├── use-current-student.ts
 └── use-directory.ts
@@ -107,6 +108,7 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 | `hooks/use-async.ts` | Runs one API call and exposes `loading / error / success` + `reload`. Keeps old data on screen while reloading. |
 | `hooks/use-current-student.ts` | The "I am:" picker (no real login). Saved in localStorage; defaults to Ana. |
 | `hooks/use-directory.ts` | Loads students together with their skills. |
+| `hooks/use-active-section.ts` | Scroll spy: highlights the nav item for the homepage section in view. |
 
 ### Layout (`components/layout/`)
 | File | Purpose |
@@ -152,6 +154,13 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 | File | Change | Why |
 |---|---|---|
 | `package.json`, `package-lock.json` | Added `lucide-react` only | Section 7 asks for Lucide icons. ISC licence: list under External Resources. |
+
+## Accessibility checks (Part 1 audit, Dec 15)
+
+- Text and badge contrast all ≥ 4.5:1 (lowest: white/80 on the pass, 5.5:1). Placeholders 4.8:1.
+- Focus ring: maroon on light surfaces (11:1), pale gold on the maroon pass (6.9:1). Input outlines 3.6:1.
+- "Skip to content" link, labelled inputs, 16px input text (no iOS zoom), 44px+ tap targets, screen-reader note when "I am:" changes.
+- No horizontal scroll at 390×844 or 1440×900. Animations switch off with reduced motion.
 
 ## Run it
 
