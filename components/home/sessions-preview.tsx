@@ -14,7 +14,7 @@ import type { Session } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
 import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
 import { SectionHeading } from "@/components/shared/section-heading";
-import { SessionSlip, isOpen, needsMe } from "@/components/sessions/session-slip";
+import { SessionSlip, isOpen, needsMe, newestFirst } from "@/components/sessions/session-slip";
 
 export function SessionsPreview({
   me,
@@ -31,7 +31,7 @@ export function SessionsPreview({
   const all = state.data?.sessions ?? [];
   // Needs me → still open → done
   const rank = (s: Session) => (needsMe(s, me.id) ? 0 : isOpen(s) ? 1 : 2);
-  const shown = [...all].sort((a, b) => rank(a) - rank(b)).slice(0, 2);
+  const shown = [...all].sort((a, b) => rank(a) - rank(b) || newestFirst(a, b)).slice(0, 2);
 
   return (
     <section id="sessions" aria-labelledby="sessions-title" className="scroll-mt-24">

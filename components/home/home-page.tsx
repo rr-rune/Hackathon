@@ -20,7 +20,7 @@ import { useApp } from "@/hooks/use-app";
 import { useAsync } from "@/hooks/use-async";
 import { usePeerModals } from "@/hooks/use-peer-modals";
 import { CampusPassCard } from "./campus-pass-card";
-import { DirectoryFeed } from "./directory-feed";
+import { DirectoryTeaser } from "./directory-teaser";
 import { OrgDiscovery } from "./org-discovery";
 import { SessionsPreview } from "./sessions-preview";
 import { SmartMatches } from "./smart-matches";
@@ -59,7 +59,7 @@ export function HomePage() {
             <SmartMatches state={matches} people={people} activeIds={previewData.activeNowIds} onRequest={onRequest} onView={onView} />
           </div>
           <div className="order-5 lg:order-none">
-            <DirectoryFeed limit={4} me={me} people={people} matches={matchList} activeIds={previewData.activeNowIds} onRequest={onRequest} onView={onView} />
+            <DirectoryTeaser me={me} people={people} matches={matchList} activeIds={previewData.activeNowIds} onView={onView} />
           </div>
         </div>
 

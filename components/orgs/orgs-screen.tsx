@@ -8,8 +8,10 @@
  * crest (OrgCrest in graphics.tsx). If you already teach a skill they need, it's
  * outlined in gold and a yellow-pad note says so. For the rest, a link finds
  * classmates who can teach it (→ /directory?q=skill).
- * Data: getOrgs({ skill }) via lib/api.ts (the filter uses the API's ?skill=).
+ * Data: getOrgs() via lib/api.ts, loaded once. The "Show orgs that need" filter works on
+ * that list (exact skill name), so changing it is instant and needs no extra request.
  */
+import { Check } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { getOrgs, type Org } from "@/lib/api";
@@ -25,21 +27,20 @@ export function OrgsScreen() {
   const { me: maybeMe } = useApp();
   const me = maybeMe!; // the shell only renders pages once "me" exists
   const [skill, setSkill] = useState("");
-  const all = useAsync(() => getOrgs(), []); // for the filter options + stable crest colours
-  const orgs = useAsync(() => getOrgs(skill ? { skill } : {}), [skill]);
+  const orgs = useAsync(() => getOrgs(), []);
 
-  const allOrgs: Org[] = all.data?.orgs ?? [];
+  const allOrgs: Org[] = orgs.data?.orgs ?? [];
   const options = [...new Set(allOrgs.flatMap((o) => o.recruiting_skills))].sort();
   const crestIndex = (o: Org) => Math.max(0, allOrgs.findIndex((x) => x.id === o.id));
   const fits = (o: Org) => o.recruiting_skills.filter((r) => me.teach.some((t) => same(t, r)));
-  const list = orgs.data?.orgs ?? [];
+  const list = skill ? allOrgs.filter((o) => o.recruiting_skills.some((r) => same(r, skill))) : allOrgs;
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6">
       <PageHeader
         eyebrow="Orgs"
         title="Orgs recruiting"
-        sub="Join by what you can do, not who you know. Skills you already teach are outlined in gold."
+        sub="Join by what you can do, not who you know. Skills you already teach are ticked and outlined in gold."
       />
 
       <div className="max-w-sm">
@@ -90,8 +91,11 @@ export function OrgsScreen() {
                     {o.recruiting_skills.map((s) => (
                       <li
                         key={s}
-                        className={`rounded-full px-3 py-1 text-sm font-semibold text-ink ${fit.includes(s) ? "bg-gold-50 ring-2 ring-gold" : "bg-amber-chip"}`}
+                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-ink ${
+                          fit.includes(s) ? "bg-gold-50 ring-2 ring-gold-600" : "bg-amber-chip"
+                        }`}
                       >
+                        {fit.includes(s) && <Check className="size-3.5 text-gold-800" aria-hidden="true" />}
                         {s}
                         {fit.includes(s) && <span className="sr-only"> (you teach this)</span>}
                       </li>

@@ -12,7 +12,9 @@
  * By default it's AUTOMATIC: we ask GET /api/students once. If Supabase answers
  * (keys in .env.local and the database reachable) → live. Anything else → mock.
  * (We don't use /api/health for this: it's prerendered at build time and only checks
- * that the keys exist, not that the database actually answers.) To force one, set NEXT_PUBLIC_API_MODE=live or =mock in .env.local.
+ * that the keys exist, not that the database actually answers.) If the database doesn't
+ * answer within 3.5 s (venue Wi-Fi down, Supabase paused) we also fall back to mock, so the
+ * demo never hangs on a spinner. To force one, set NEXT_PUBLIC_API_MODE=live or =mock.
  * UI components never know which mode is on (the top bar shows a small "Demo data" tag).
  */
 
@@ -30,7 +32,7 @@ export type Student = {
   id: string;
   name: string;
   program: string;
-  year_level: number;
+  year_level: number | null;
   bio: string;
   interests: string[];
   nfc_code: string;
@@ -110,6 +112,17 @@ const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 const FORCED_MODE = process.env.NEXT_PUBLIC_API_MODE; // "live" | "mock" | undefined (= automatic)
 let liveCheck: Promise<boolean> | null = null;
 
+/** fetch() that gives up after `ms` milliseconds instead of waiting forever. */
+async function fetchWithTimeout(path: string, init: RequestInit = {}, ms = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(path, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * true → use Pau's API, false → use mock data. Probes GET /api/students at most once per page load,
  * so the whole session stays on one data source (no mixing real and fake records).
@@ -117,7 +130,7 @@ let liveCheck: Promise<boolean> | null = null;
 export function isLive(): Promise<boolean> {
   if (FORCED_MODE === "live") return Promise.resolve(true);
   if (FORCED_MODE === "mock" || typeof window === "undefined") return Promise.resolve(false);
-  liveCheck ??= fetch("/api/students?search=peerlink-probe")
+  liveCheck ??= fetchWithTimeout("/api/students?search=peerlink-probe", {}, 3500)
     .then(async (res) => res.ok && ((await res.json()) as ApiResponse<unknown>).ok === true)
     .catch(() => false);
   return liveCheck;
@@ -136,11 +149,36 @@ const qs = (params: Record<string, string | undefined>) => {
  */
 async function call<T>(path: string, init?: { method: "POST"; body: unknown }): Promise<ApiResponse<T>> {
   try {
-    const res = await fetch(path, init && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(init.body) });
+    const res = await fetchWithTimeout(
+      path,
+      init ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(init.body) } : {},
+    );
     return (await res.json()) as ApiResponse<T>;
   } catch {
+    // Offline, timed out (10 s), or the server sent something that isn't our JSON.
     return { ok: false, code: "SERVER_ERROR", message: "Can't reach the server. Check your connection and try again." };
   }
+}
+
+/**
+ * Database rows can have empty columns (program, bio, interests, year_level are
+ * optional in Section 5). Fill them with safe defaults so the UI never crashes on null.
+ */
+function cleanStudent(s: Student): Student {
+  return {
+    ...s,
+    program: s.program ?? "",
+    bio: s.bio ?? "",
+    interests: s.interests ?? [],
+    year_level: s.year_level ?? null,
+    credits: s.credits ?? 0,
+  };
+}
+
+/** Calls a live route, then cleans every student found in the answer. */
+async function callLive<T>(path: string, clean: (data: T) => T, init?: { method: "POST"; body: unknown }) {
+  const res = await call<T>(path, init);
+  return res.ok && res.data ? { ...res, data: clean(res.data) } : res;
 }
 
 const ok = <T>(data: T, message = "Success"): ApiResponse<T> => ({ ok: true, code: "OK", message, data });
@@ -181,7 +219,8 @@ export function computeMatch(me: Student, other: Student): Match {
 
 /** GET /api/students?search=&skill= */
 export async function getStudents(params: { search?: string; skill?: string } = {}) {
-  if (await isLive()) return call<{ students: Student[] }>(`/api/students${qs(params)}`);
+  if (await isLive())
+    return callLive<{ students: Student[] }>(`/api/students${qs(params)}`, (d) => ({ students: d.students.map(cleanStudent) }));
   await delay();
   const search = params.search?.trim().toLowerCase() ?? "";
   const skill = params.skill?.trim() ?? "";
@@ -200,7 +239,11 @@ export async function getStudents(params: { search?: string; skill?: string } = 
 
 /** GET /api/students/[id] */
 export async function getStudentById(id: string) {
-  if (await isLive()) return call<{ student: Student; skills: Skill[] }>(`/api/students/${encodeURIComponent(id)}`);
+  if (await isLive())
+    return callLive<{ student: Student; skills: Skill[] }>(`/api/students/${encodeURIComponent(id)}`, (d) => ({
+      student: cleanStudent(d.student),
+      skills: d.skills ?? [],
+    }));
   await delay();
   const student = findStudent(id);
   if (!student) return fail<{ student: Student; skills: Skill[] }>("STUDENT_NOT_FOUND", "We couldn't find that student.");
@@ -210,7 +253,10 @@ export async function getStudentById(id: string) {
 
 /** GET /api/students/by-code/[code] — used right after an NFC tap or manual code entry. */
 export async function getStudentByCode(code: string) {
-  if (await isLive()) return call<{ student: Student }>(`/api/students/by-code/${encodeURIComponent(code.trim())}`);
+  if (await isLive())
+    return callLive<{ student: Student }>(`/api/students/by-code/${encodeURIComponent(code.trim())}`, (d) => ({
+      student: cleanStudent(d.student),
+    }));
   await delay(400);
   const student = db.students.find((s) => same(s.nfc_code, code));
   if (!student) return fail<{ student: Student }>("STUDENT_NOT_FOUND", "That code doesn't belong to any student yet.");
@@ -235,7 +281,10 @@ export async function addSkill(body: { studentId: string; name: string; type: Sk
 
 /** GET /api/match/[studentId] — ranked matches, highest score first, zero-score peers left out. */
 export async function getMatches(studentId: string) {
-  if (await isLive()) return call<{ matches: Match[] }>(`/api/match/${encodeURIComponent(studentId)}`);
+  if (await isLive())
+    return callLive<{ matches: Match[] }>(`/api/match/${encodeURIComponent(studentId)}`, (d) => ({
+      matches: d.matches.map((m) => ({ ...m, student: cleanStudent(m.student) })),
+    }));
   await delay();
   const me = findStudent(studentId);
   if (!me) return fail<{ matches: Match[] }>("STUDENT_NOT_FOUND", "We couldn't find that student.");
@@ -255,7 +304,9 @@ export async function connectStudents(body: { studentAId: string; studentBId: st
     type LiveMatch = { score: number; bTeachesAWants: string[]; aTeachesBWants: string[]; sharedInterests: string[] };
     const res = await call<{ studentA: Student; studentB: Student; match: LiveMatch }>("/api/connect", { method: "POST", body });
     if (!res.ok || !res.data) return { ok: false, code: res.code, message: res.message } as ApiResponse<{ studentA: Student; studentB: Student; match: Match }>;
-    const { studentA, studentB, match: m } = res.data;
+    const studentA = cleanStudent(res.data.studentA);
+    const studentB = cleanStudent(res.data.studentB);
+    const m = res.data.match;
     const match: Match = {
       student: studentB,
       theyTeachYouWant: m.bTeachesAWants ?? [],

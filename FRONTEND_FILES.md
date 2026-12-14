@@ -48,7 +48,7 @@ How a request flows:
 
 ## Live API or mock data
 
-`lib/api.ts` picks its data source **automatically** when the page loads: it asks `GET /api/students` once. If Supabase answers, the whole session uses Pau's live routes. If not (no keys, no Wi-Fi, database down), it uses the demo data and the top bar shows a dashed **Demo data** tag. It never mixes the two in one session.
+`lib/api.ts` picks its data source **automatically** when the page loads: it asks `GET /api/students` once. If Supabase answers, the whole session uses Pau's live routes. If not (no keys, no Wi-Fi, database down, or no answer within 3.5 seconds), it uses the demo data and the top bar shows a dashed **Demo data** tag (on phones too). It never mixes the two in one session. Every live call gives up after 10 seconds with a plain "Can't reach the server" message instead of spinning forever, and empty database columns (program, bio, interests, year) are filled with safe defaults so a half-filled profile can't crash a page.
 
 ```bash
 # .env.local  (git-ignored, never committed)
@@ -85,14 +85,13 @@ components/
 │   ├── campus-pass-card.tsx
 │   ├── tap-connect-preview.tsx
 │   ├── smart-matches.tsx
-│   ├── directory-feed.tsx
+│   ├── directory-teaser.tsx
 │   ├── peer-card.tsx
 │   ├── sessions-preview.tsx
 │   ├── org-discovery.tsx
 │   ├── request-modal.tsx
 │   ├── profile-modal.tsx
-│   ├── match-reason.ts
-│   └── skill-categories.ts
+│   └── match-reason.ts
 ├── tap/tap-screen.tsx           Tap / Connect (Step 2A)
 ├── matches/matches-screen.tsx   ranked matches page
 ├── sessions/                    Sessions page
@@ -100,13 +99,14 @@ components/
 │   ├── session-slip.tsx         one session as a registrar slip + confirm
 │   └── meetup-spots.tsx
 ├── profile/profile-screen.tsx   My Profile + Add a skill
-├── directory/directory-screen.tsx
+├── directory/                   directory-screen.tsx · directory-feed.tsx · skill-categories.ts
 ├── orgs/orgs-screen.tsx
 └── shared/                      reusable building blocks for any page
     ├── graphics.tsx             PeerLink SVG emblem, guilloché, contactless mark, credit seal
     ├── mini-pass.tsx
     ├── match-note.tsx           yellow-pad "why you match" note
     ├── page-header.tsx
+    ├── student-line.ts
     ├── button.tsx
     ├── avatar.tsx
     ├── skill-tag.tsx
@@ -151,17 +151,16 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 ### Homepage (`components/home/`)
 | File | Purpose |
 |---|---|
-| `home-page.tsx` | Loads students, matches, sessions and orgs; holds which modal is open; lays out the page (one column on phones, sidebar + main + right rail on desktop). |
+| `home-page.tsx` | A dashboard: your pass, the tap preview, top 2 matches, your next session slips, a directory teaser and orgs. One column on phones, main + right rail on desktop. Full lists live on their own pages. |
 | `campus-pass-card.tsx` | The hero, drawn like a real HAU ID: lanyard slot, ID-photo box, varsity-lettered name, typewritten fields, barcode + tap code, gold credit stamp, Tap / Enter Code buttons. |
-| `tap-connect-preview.tsx` | Interactive handshake: press Play and two mini passes slide together, then the overlap chips appear. |
-| `smart-matches.tsx` | Top matches, each with a gold one-sentence "why". |
-| `directory-feed.tsx` | Search (visible label), filter pills, Active on Campus Now strip, peer cards. |
-| `peer-card.tsx` | One student card: tags, match banner, Request 1-Cr Session + View Profile. |
-| `sessions-preview.tsx` | Your sessions, who still needs to confirm, Confirm button; meetup slots and a Propose Time & Spot preview. |
-| `org-discovery.tsx` | Recruiting orgs + View Recruiting Skills modal. |
-| `request-modal.tsx` / `profile-modal.tsx` | Request a session (shows credit cost) / view a full profile. |
+| `tap-connect-preview.tsx` | Interactive handshake: press Play and two mini passes slide together, then the overlap chips appear. "Try a real tap" is outlined so the pass's gold Tap button stays the one main action. |
+| `smart-matches.tsx` | Top 2 matches + "All matches" link. |
+| `directory-teaser.tsx` | Active-on-campus faces + a search box that opens `/directory?q=…`. Phones reach Directory from here. |
+| `peer-card.tsx` | One student card: yellow-pad reason, tags (matched ones outlined in dark gold), Request 1-Cr Session + View Profile. Only the best match gets the filled maroon button; the rest are outlined, so a list isn't a wall of maroon. |
+| `sessions-preview.tsx` | The 2 slips that matter most (yours to sign first) + "All" link. |
+| `org-discovery.tsx` | Orgs with crests; each row opens `/orgs`. Phones reach Orgs from here. |
+| `request-modal.tsx` / `profile-modal.tsx` | Request a session (cost, and your balance before → after; blocked with a plain reason at 0 credits) / view a full profile. |
 | `match-reason.ts` | Turns a match into one sentence. |
-| `skill-categories.ts` | Maps skill names to the filter pills. |
 
 ### Tap / Connect (`components/tap/`, route `/tap`)
 | File | Purpose |
@@ -176,8 +175,10 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 | `sessions/session-slip.tsx` | One session as a registrar slip: teacher + learner signature boxes, a rubber stamp ("WAITING FOR ANA" → "VERIFIED & COMPLETED"), and the Confirm button only for whoever still has to sign. |
 | `sessions/meetup-spots.tsx` | Suggested campus spots + "Propose Time & Spot" (honest preview: no API route to save it yet). |
 | `profile/profile-screen.tsx` | Your pass (without the tap buttons), bio, interests, what a tap shares, your skills, and the Add a skill form on yellow pad (suggests existing skill names; handles duplicates). |
-| `directory/directory-screen.tsx` | Full directory (search, pills, active now). `?q=Figma` pre-fills the search. |
-| `orgs/orgs-screen.tsx` | Org crests, recruiting skills (yours outlined in gold), a filter that uses `getOrgs({ skill })`, and "Find classmates with X" links. |
+| `directory/directory-screen.tsx` | Full directory page. `?q=Figma` pre-fills the search. |
+| `directory/directory-feed.tsx` | Search (visible label), category pills, Active on Campus Now strip, peer cards. Filters the loaded list, so typing is instant. |
+| `directory/skill-categories.ts` | Maps skill names to the filter pills. |
+| `orgs/orgs-screen.tsx` | Org crests, recruiting skills (yours ticked + outlined in dark gold), a "Show orgs that need" filter (instant, no extra request), and "Find classmates with X" links. |
 
 ### Shared (`components/shared/`)
 | File | Purpose |
@@ -185,6 +186,7 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 | `graphics.tsx` | Hand-made inline SVGs: PeerLink emblem (two woven links), guilloché security pattern (spirograph formula), contactless mark, Learning Credits gold rubber stamp, ID barcode generated from the tap code, session-slip ConfirmStamp, OrgCrest shields, and SpotArt drawings for empty states. Stamps share one ink filter (rough edges + specks where ink didn't take). No image files. |
 | `match-note.tsx` | The yellow-pad "why you match" note + Kalam "Perfect swap!". Used on cards, the profile modal and the tap result. |
 | `page-header.tsx` | Eyebrow + varsity title + one sentence at the top of each page. |
+| `student-line.ts` | "BS Computer Science · Year 3", skipping empty fields (never prints "Year null"). |
 | `mini-pass.tsx` | Small HAU pass (name, program, tap code) used on the tap result and the homepage handshake preview. |
 | `button.tsx` | Primary (maroon), secondary, gold and ghost buttons, ≥44px tall, press feedback. |
 | `avatar.tsx` | Initials avatars (no photos stored). |
@@ -212,6 +214,8 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 - "Skip to content" link, labelled inputs, 16px input text (no iOS zoom), 44px+ tap targets, screen-reader note when "I am:" changes.
 - No horizontal scroll at 375, 390 and 1440 wide on all 7 pages. Animations switch off with reduced motion.
 - Part 3 check: one `<h1>` per page, every input/select has a visible label, inputs 16px, buttons ≥44px.
+- Part 3 deep audit (Dec 15): keyboard Tab order checked (skip link → I am → nav → page), Esc closes dialogs and returns focus, reduced motion stops looping pings/spinners (not just shortens them), match outlines use `gold-600` (#B08325, ≥3:1 on every chip tint) plus a hidden "(part of your match)" label, org fits get a tick as well as colour.
+- Next 16 `cacheComponents` keeps the last page hidden in the DOM, so ids that appear on two pages (the pass title) use `useId()`.
 
 ## Run it
 
@@ -238,6 +242,8 @@ Mock data lives in browser memory, so a page refresh resets the demo.
 - `/api/connect` returns `bTeachesAWants` / `aTeachesBWants`; `lib/api.ts` renames them to `theyTeachYouWant` / `youTeachTheyWant`.
 - `/api/connect` rejects tapping your own ID; the tap screen catches that first and says so.
 - `supabase/` SQL and the `confirm_session` function aren't in the repo yet.
+- `/api/students/by-code/[code]` answers `STUDENT_NOT_FOUND` for ANY database error (including "database down"), so a tap during an outage says "Unknown code". Flagged for Pau in BACKEND_HANDOFF.md §7.
+- If Supabase can't be reached, routes take about 7 s to fail; the UI caps its wait (3.5 s probe, 10 s per call).
 
 ## External resources used (for the System Summary)
 Next.js, React, Tailwind CSS, lucide-react (ISC), Google Fonts via `next/font`: Graduate, Atkinson Hyperlegible Next, Courier Prime, Kalam (all SIL Open Font License).

@@ -21,6 +21,9 @@ import { Button } from "@/components/shared/button";
 import { ConfirmStamp } from "@/components/shared/graphics";
 import { firstName } from "@/components/home/match-reason";
 
+/** Newest first, so the slip you just requested is on top. */
+export const newestFirst = (a: Session, b: Session) => b.created_at.localeCompare(a.created_at);
+
 export const isOpen = (s: Session) => s.status !== "completed" && s.status !== "cancelled";
 
 /** True when *I* still have to confirm this session. */
@@ -89,7 +92,9 @@ export function SessionSlip({
   const confirm = async () => {
     setBusy(true);
     const r = await confirmAndDescribe(s, me.id);
-    setBusy(false);
+    // On success keep the button disabled: the refreshed slip will hide it.
+    // (Re-enabling it here would let a double tap send a second confirm.)
+    if (!r.ok) setBusy(false);
     onConfirmed(r.text, r.ok);
   };
 

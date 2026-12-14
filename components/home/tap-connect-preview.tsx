@@ -61,13 +61,15 @@ export function TapConnectPreview({ me, top, onTry }: { me: StudentWithSkills; t
             <Button variant="secondary" onClick={() => setRun((r) => r + 1)} aria-label="Play the tap handshake animation">
               <Play className="size-4" aria-hidden="true" /> Play
             </Button>
-            <Button onClick={onTry}>Try a real tap</Button>
+            <Button variant="outline" onClick={onTry}>
+              Try a real tap
+            </Button>
           </div>
         </>
       ) : (
         <>
           <p className="text-sm text-muted">Add a skill you want to learn and your best overlap will show here.</p>
-          <Button className="mt-4 w-full" onClick={onTry}>
+          <Button variant="outline" className="mt-4 w-full" onClick={onTry}>
             Try a real tap
           </Button>
         </>

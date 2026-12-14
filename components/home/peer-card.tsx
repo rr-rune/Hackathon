@@ -6,6 +6,7 @@
  */
 import type { Match } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
+import { programLine } from "@/components/shared/student-line";
 import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/shared/button";
 import { SkillRow } from "@/components/shared/skill-tag";
@@ -15,12 +16,14 @@ export function PeerCard({
   peer,
   match,
   active = false,
+  featured = false,
   onRequest,
   onView,
 }: {
   peer: StudentWithSkills;
   match?: Match;
   active?: boolean;
+  featured?: boolean; // the best match gets the filled maroon button; the rest are outlined
   onRequest: () => void;
   onView: () => void;
 }) {
@@ -38,9 +41,7 @@ export function PeerCard({
             </h3>
             {active && <span className="text-xs font-semibold text-teach-fg">● On campus now</span>}
           </div>
-          <p className="truncate text-sm text-muted">
-            {peer.program} · Year {peer.year_level}
-          </p>
+          <p className="text-sm text-muted">{programLine(peer)}</p>
         </div>
         <span className="tabular shrink-0 rounded-md bg-gold-50 px-2 py-1 font-mono text-[13px] font-bold text-ink ring-1 ring-gold/40">
           {peer.credits} cr
@@ -57,8 +58,14 @@ export function PeerCard({
 
       {/* Side by side when the card is wide enough, stacked when narrow (container query) */}
       <div className="mt-4 grid grid-cols-1 gap-2 @[19rem]:grid-cols-[1fr_auto]">
-        <Button onClick={onRequest} disabled={peer.teach.length === 0} aria-label={`Request a 1-credit session with ${peer.name}`} className="whitespace-nowrap">
-          Request 1-Cr Session
+        <Button
+          variant={featured ? "primary" : "outline"}
+          onClick={onRequest}
+          disabled={peer.teach.length === 0}
+          aria-label={peer.teach.length ? `Request a 1-credit session with ${peer.name}` : undefined}
+          className="whitespace-nowrap"
+        >
+          {peer.teach.length ? "Request 1-Cr Session" : "Nothing to teach yet"}
         </Button>
         <Button variant="secondary" onClick={onView} aria-label={`View ${peer.name}'s profile`} className="whitespace-nowrap">
           View Profile

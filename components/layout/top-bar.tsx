@@ -39,11 +39,11 @@ export function TopBar({
           </span>
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex w-full items-center justify-end gap-2 sm:w-auto">
           {live === false && (
             <span
               title="Showing built-in demo data. Add the Supabase keys to .env.local for live data."
-              className="hidden rounded-md border border-dashed border-field px-2 py-1 font-mono text-[12px] font-bold uppercase tracking-[0.08em] text-muted sm:inline-flex"
+              className="mr-auto inline-flex rounded-md border border-dashed border-field px-2 py-1 font-mono text-[12px] font-bold uppercase tracking-[0.08em] text-muted sm:mr-0"
             >
               Demo data
             </span>

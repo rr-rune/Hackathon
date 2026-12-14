@@ -74,6 +74,7 @@ export function MatchesScreen() {
                     peer={peer}
                     match={m}
                     active={previewData.activeNowIds.includes(peer.id)}
+                    featured={i === 0}
                     onRequest={() => peers.request(peer, m)}
                     onView={() => peers.view(peer, m)}
                   />

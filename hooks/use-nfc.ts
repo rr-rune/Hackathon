@@ -53,8 +53,10 @@ function codeFromTag(e: NdefReadingEvent): string {
 }
 
 export function useNfc(onCode: (code: string) => void) {
-  const [status, setStatus] = useState<NfcStatus>("idle");
-  const [reason, setReason] = useState<string | null>(null);
+  // Checked once on arrival (no permission needed), so laptops and iPhones are told
+  // straight away to use the code field instead of pressing a button that can't work.
+  const [status, setStatus] = useState<NfcStatus>(() => (nfcUnavailableReason() ? "unsupported" : "idle"));
+  const [reason, setReason] = useState<string | null>(() => nfcUnavailableReason());
   const abort = useRef<AbortController | null>(null);
   const onCodeRef = useRef(onCode);
   useEffect(() => {

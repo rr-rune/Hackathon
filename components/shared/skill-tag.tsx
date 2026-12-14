@@ -11,10 +11,11 @@ export function SkillTag({ name, type, highlight = false }: { name: string; type
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${tone} ${
-        highlight ? "ring-2 ring-gold" : ""
+        highlight ? "ring-2 ring-gold-600" : ""
       }`}
     >
       {name}
+      {highlight && <span className="sr-only"> (part of your match)</span>}
     </span>
   );
 }

@@ -20,7 +20,7 @@ import { useAsync } from "@/hooks/use-async";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
 import { MeetupSpots } from "./meetup-spots";
-import { SessionSlip, isOpen, needsMe } from "./session-slip";
+import { SessionSlip, isOpen, needsMe, newestFirst } from "./session-slip";
 
 export function SessionsScreen() {
   const { me: maybeMe, myId, people, refresh, version } = useApp();
@@ -28,7 +28,7 @@ export function SessionsScreen() {
   const sessions = useAsync(() => getSessions({ studentId: myId }), [myId, version]);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const list = sessions.data?.sessions ?? [];
+  const list = [...(sessions.data?.sessions ?? [])].sort(newestFirst);
   const piles = [
     { id: "mine", title: "Needs your signature", items: list.filter((s) => needsMe(s, myId)) },
     { id: "theirs", title: "Waiting on the other side", items: list.filter((s) => isOpen(s) && !needsMe(s, myId)) },

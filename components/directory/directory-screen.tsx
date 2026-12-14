@@ -14,7 +14,7 @@ import { getMatches, previewData } from "@/lib/api";
 import { useApp } from "@/hooks/use-app";
 import { useAsync } from "@/hooks/use-async";
 import { usePeerModals } from "@/hooks/use-peer-modals";
-import { DirectoryFeed } from "@/components/home/directory-feed";
+import { DirectoryFeed } from "./directory-feed";
 import { PageHeader } from "@/components/shared/page-header";
 
 export function DirectoryScreen() {
@@ -29,7 +29,7 @@ export function DirectoryScreen() {
       <PageHeader
         eyebrow="Directory"
         title="Browse classmates"
-        sub={`${people.length - 1} HAU students on PeerLink. Search by skill, name or program.`}
+        sub={`${Math.max(0, people.length - 1)} classmates on PeerLink. Search by skill, name or program.`}
       />
       <DirectoryFeed
         key={q} // a new ?q= starts a fresh search

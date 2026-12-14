@@ -83,6 +83,8 @@ Column names are snake_case, exactly like the tables. Request bodies are camelCa
 - **`supabase/` is not in the repo.** The `confirm_session` RPC, table SQL and seed rows live only in your Supabase project. Please commit them (e.g. `supabase/schema.sql`, `supabase/seed.sql`) so anyone can rebuild the database and judges can see the transactional credit logic.
 - **Seed with the mock data.** The UI falls back to the student named "Ana" if the saved id isn't found, so UUID ids are fine. For the demo tap, Ben's `nfc_code` should be `BEN-2402` (or tell us the real codes).
 - **"Active on campus now" and meetup slots** stay front-end preview data in live mode; no table needed.
+- **`by-code` hides outages as "not found".** `/api/students/by-code/[code]` (and `/api/students/[id]`) return `STUDENT_NOT_FOUND` whenever `.single()` returns *any* error. Tested with the database down: a tap says "Unknown code" after ~7 s instead of "Network error". Suggested fix: treat only `error.code === "PGRST116"` (no rows) as `STUDENT_NOT_FOUND`, and throw anything else so it becomes `SERVER_ERROR`.
+- **Nullable columns.** If `program`, `bio`, `interests` or `year_level` can be empty in the table, that's fine: `lib/api.ts` fills safe defaults.
 
 ## 8. Already lined up with your helpers
 

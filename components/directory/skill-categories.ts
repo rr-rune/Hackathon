@@ -1,5 +1,5 @@
 /**
- * components/home/skill-categories.ts — maps skill names to the homepage filter pills.
+ * components/directory/skill-categories.ts — maps skill names to the Directory filter pills.
  * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * Front-end only grouping; the database stores plain skill names (Section 5).
  */

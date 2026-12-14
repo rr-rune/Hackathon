@@ -9,8 +9,10 @@
  * "Enter Code" is always visible (NFC fallback rule, CLAUDE.md Section 3 rule 1).
  */
 import { KeyRound } from "lucide-react";
+import { useId } from "react";
 import type { StudentWithSkills } from "@/hooks/use-directory";
 import { initials } from "@/components/shared/avatar";
+import { programLine } from "@/components/shared/student-line";
 import { Button } from "@/components/shared/button";
 import {
   ContactlessMark,
@@ -55,10 +57,10 @@ export function CampusPassCard({
   onCode: () => void;
   actions?: boolean; // My Profile hides the tap buttons: its one main action is "Add skill"
 }) {
+  const titleId = useId(); // unique even if two passes are on screen (Home + My Profile)
   return (
     <section
-      id="pass"
-      aria-labelledby="pass-title"
+      aria-labelledby={titleId}
       className="bg-hau-pass relative scroll-mt-24 overflow-hidden rounded-[26px] text-white"
       style={{ boxShadow: "var(--shadow-pass)" }}
     >
@@ -101,13 +103,13 @@ export function CampusPassCard({
               Pass holder
             </p>
             <h1
-              id="pass-title"
+              id={titleId}
               className="mt-1 font-display text-[1.65rem] leading-[1.04] sm:text-[2.6rem]"
             >
               {me.name}
             </h1>
             <p className="mt-1.5 text-[15px] text-white/90">
-              {me.program} · Year {me.year_level}
+              {programLine(me)}
             </p>
           </div>
           {/* Credits stamp, pressed over the corner. New key when it changes → it stamps again. */}

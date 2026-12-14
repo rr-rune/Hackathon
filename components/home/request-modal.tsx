@@ -37,6 +37,7 @@ export function RequestModal({
   if (!peer) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
 
   const isMe = peer.id === me.id;
+  const broke = me.credits < 1; // Section 3 rule 3: 0 credits → can't request
 
   const send = async () => {
     setBusy(true);
@@ -73,16 +74,23 @@ export function RequestModal({
             </div>
             <div className="rounded-xl bg-gold-50 p-3 ring-1 ring-gold/40">
               <p className="text-muted">Your balance</p>
-              <p className="font-semibold">{me.credits} credits</p>
+              <p className="font-semibold">
+                {me.credits} → {Math.max(0, me.credits - 1)} after you both confirm
+              </p>
             </div>
           </div>
 
+          {broke && !msg && (
+            <p role="status" className="mt-4 rounded-xl bg-maroon-50 p-3 text-sm text-maroon">
+              You have 0 credits. Teach a classmate one of your skills to earn a credit, then come back.
+            </p>
+          )}
           {msg ? (
             <p role="status" className={`mt-4 rounded-xl p-3 text-sm ${msg.ok ? "bg-teach-bg text-teach-fg" : "bg-maroon-50 text-maroon"}`}>
               {msg.text}
             </p>
           ) : (
-            <Button className="mt-4 w-full" onClick={send} disabled={busy || !skill}>
+            <Button className="mt-4 w-full" onClick={send} disabled={busy || !skill || broke}>
               {busy ? "Sending…" : `Request ${skill} session`}
             </Button>
           )}

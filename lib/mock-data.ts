@@ -154,7 +154,7 @@ export const orgs: Org[] = [
 /* ------------------------------------------------------------------ */
 
 /** Students shown in the "Active on Campus Now" strip. */
-export const activeNowIds: string[] = ["stu-ben", "stu-carla", "stu-dan", "stu-elle", "stu-franco"];
+export const activeNowIds: string[] = ["stu-ben", "stu-elle", "stu-franco"];
 
 /** Suggested meetup slots for the Session Scheduling preview. */
 export const suggestedSlots = [

@@ -9,6 +9,7 @@ import type { StudentWithSkills } from "@/hooks/use-directory";
 import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/shared/button";
 import { Modal } from "@/components/shared/modal";
+import { programLine } from "@/components/shared/student-line";
 import { SkillRow } from "@/components/shared/skill-tag";
 import { MatchNote } from "@/components/shared/match-note";
 
@@ -25,10 +26,10 @@ export function ProfileModal({
 }) {
   if (!peer) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
   return (
-    <Modal open onClose={onClose} title={peer.name} description={`${peer.program} · Year ${peer.year_level}`}>
+    <Modal open onClose={onClose} title={peer.name} description={programLine(peer)}>
       <div className="flex items-center gap-3">
         <Avatar name={peer.name} size="lg" />
-        <p className="text-sm">{peer.bio}</p>
+        <p className="text-sm">{peer.bio || "No bio yet."}</p>
       </div>
       {match && <MatchNote match={match} className="mt-5" />}
       <div className="mt-4 grid gap-2">
@@ -36,7 +37,7 @@ export function ProfileModal({
         <SkillRow label="Want to learn" skills={peer.want} type="want" />
       </div>
       <p className="mt-4 text-sm">
-        <span className="font-semibold">Interests:</span> {peer.interests.join(", ")}
+        <span className="font-semibold">Interests:</span> {peer.interests.join(", ") || "None listed"}
       </p>
       <p className="mt-1 text-sm">
         <span className="font-semibold">Credits:</span> {peer.credits}

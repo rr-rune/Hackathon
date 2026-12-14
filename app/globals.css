@@ -29,6 +29,8 @@
   --color-gold-50: #fdf6e7;
   --color-gold-200: #fde68a;
   --color-gold-800: #7a5410;
+  /* Darker gold for thin outlines that carry meaning ("part of your match"): >= 3:1 on every chip tint */
+  --color-gold-600: #b08325;
 
   /* Pastel chips */
   --color-teach-bg: #ecfdf5;
@@ -190,6 +192,8 @@ dialog::backdrop {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important; /* looping pings/spinners stop instead of flickering */
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
