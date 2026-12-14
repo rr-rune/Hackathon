@@ -9,7 +9,7 @@ import type { StudentWithSkills } from "@/hooks/use-directory";
 import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/shared/button";
 import { SkillRow } from "@/components/shared/skill-tag";
-import { isSwap, matchReason } from "./match-reason";
+import { MatchNote } from "@/components/shared/match-note";
 
 export function PeerCard({
   peer,
@@ -48,16 +48,7 @@ export function PeerCard({
       </div>
 
       {/* Why you match, written on a yellow-pad note */}
-      {match && match.score > 0 && (
-        <div className="relative mt-3">
-          {isSwap(match) && (
-            <span className="absolute -top-3 right-2 z-10 -rotate-3 font-hand text-[15px] text-maroon">Perfect swap!</span>
-          )}
-          <p className="yellow-pad rounded-lg py-[0.6rem] pl-9 pr-3 text-[15px] leading-6 text-ink ring-1 ring-gold/40">
-            {matchReason(match)}
-          </p>
-        </div>
-      )}
+      {match && <MatchNote match={match} className="mt-3" />}
 
       <div className="mt-3 grid gap-2">
         <SkillRow label="Can teach" skills={peer.teach} type="teach" highlight={highlightTeach} />

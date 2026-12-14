@@ -4,6 +4,8 @@
  * (CLAUDE.md Section 7: every screen handles loading, empty, error, success).
  */
 import { AlertCircle } from "lucide-react";
+import type { ReactNode } from "react";
+import { SpotArt, type SpotKind } from "./graphics";
 
 export function SkeletonCards({ count = 2, label }: { count?: number; label: string }) {
   return (
@@ -16,11 +18,14 @@ export function SkeletonCards({ count = 2, label }: { count?: number; label: str
   );
 }
 
-export function EmptyState({ title, body }: { title: string; body: string }) {
+/** Empty = an invitation to act: a small drawing, one plain sentence, and (optionally) the next step. */
+export function EmptyState({ title, body, art, action }: { title: string; body: string; art?: SpotKind; action?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-card p-5 text-center">
+    <div className="rounded-2xl border border-dashed border-field/60 bg-card p-5 text-center">
+      {art && <SpotArt kind={art} className="mx-auto mb-2 h-20 w-28" />}
       <p className="font-semibold">{title}</p>
-      <p className="mt-1 text-sm text-muted">{body}</p>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{body}</p>
+      {action && <div className="mt-3 flex justify-center">{action}</div>}
     </div>
   );
 }

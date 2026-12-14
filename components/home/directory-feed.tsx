@@ -10,6 +10,7 @@
  * Filtering happens on the already-loaded list so typing feels instant.
  */
 import { Search } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Match } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
@@ -27,7 +28,13 @@ export function DirectoryFeed({
   activeIds,
   onRequest,
   onView,
+  showHeading = true,
+  initialQuery = "",
+  limit,
 }: {
+  showHeading?: boolean; // the Directory page has its own page title
+  initialQuery?: string; // e.g. /directory?q=Figma from an org card
+  limit?: number; // homepage shows a few, then links to the full page
   me: StudentWithSkills;
   people: StudentWithSkills[];
   matches: Match[];
@@ -35,7 +42,7 @@ export function DirectoryFeed({
   onRequest: (peer: StudentWithSkills, m?: Match) => void;
   onView: (peer: StudentWithSkills, m?: Match) => void;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [cat, setCat] = useState<Category>("All");
 
   const others = people.filter((p) => p.id !== me.id);
@@ -58,7 +65,24 @@ export function DirectoryFeed({
 
   return (
     <section aria-labelledby="dir-title">
-      <SectionHeading id="dir-title" title="Browse directory" sub="Search classmates by skill, name or program." />
+      {showHeading ? (
+        <SectionHeading
+          id="dir-title"
+          title="Browse directory"
+          sub="Search classmates by skill, name or program."
+          action={
+            limit ? (
+              <Link href="/directory" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-maroon underline underline-offset-4">
+                Open directory
+              </Link>
+            ) : undefined
+          }
+        />
+      ) : (
+        <h2 id="dir-title" className="sr-only">
+          Students
+        </h2>
+      )}
 
       {/* Active on campus strip */}
       <div className="mb-4 rounded-2xl border border-line bg-card p-3">
@@ -124,10 +148,10 @@ export function DirectoryFeed({
       <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         {visible.length === 0 ? (
           <div className="md:col-span-2 lg:col-span-1 xl:col-span-2">
-            <EmptyState title="No one matches that yet" body="Try another skill or pick All. New classmates join after every tap." />
+            <EmptyState art="search" title="No one matches that yet" body="Try another skill or pick All. New classmates join after every tap." />
           </div>
         ) : (
-          visible.map((p) => (
+          (limit ? visible.slice(0, limit) : visible).map((p) => (
             <PeerCard
               key={p.id}
               peer={p}

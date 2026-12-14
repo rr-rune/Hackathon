@@ -3,6 +3,7 @@
  * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * each with its plain-English reason in a gold banner. Data: getMatches().
  */
+import Link from "next/link";
 import type { Match } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
 import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
@@ -24,12 +25,21 @@ export function SmartMatches({
 }) {
   return (
     <section id="matches" aria-labelledby="matches-title" className="scroll-mt-24">
-      <SectionHeading id="matches-title" title="Your smart matches" sub="Ranked by overlap. Every match tells you why." />
+      <SectionHeading
+        id="matches-title"
+        title="Your smart matches"
+        sub="Ranked by overlap. Every match tells you why."
+        action={
+          <Link href="/matches" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-maroon underline underline-offset-4">
+            All matches
+          </Link>
+        }
+      />
       {state.status === "loading" && <SkeletonCards label="Loading your matches" />}
       {state.status === "error" && <ErrorState message={state.error ?? ""} onRetry={state.reload} />}
       {state.status === "success" &&
         (state.data!.matches.length === 0 ? (
-          <EmptyState title="No matches yet" body="Add a skill you can teach or want to learn, and classmates with overlap will show up here." />
+          <EmptyState art="pad" title="No matches yet" body="Add a skill you can teach or want to learn, and classmates with overlap will show up here." />
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             {state.data!.matches.slice(0, 2).map((m) => {

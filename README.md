@@ -73,4 +73,4 @@ Never push straight to `main`. See [FRONTEND_FILES.md](FRONTEND_FILES.md) (front
 
 ## External resources
 
-Next.js, React, Tailwind CSS, Supabase, Web NFC API, lucide-react (ISC), Google Fonts via `next/font` (SIL Open Font License). AI coding assistants were used for planning and building with the team in control; every member can explain the code.
+Next.js (MIT), React (MIT), Tailwind CSS (MIT), Supabase, Web NFC API (W3C), lucide-react (ISC), and Google Fonts via `next/font`: Graduate, Atkinson Hyperlegible Next, Courier Prime and Kalam (all SIL Open Font License). All illustrations, crests and stamps are hand-written inline SVG in `components/shared/graphics.tsx` (no stock images). AI coding assistants were used for planning and building with the team in control; every member can explain the code.

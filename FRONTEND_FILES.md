@@ -10,13 +10,18 @@ app/
 ├── (pages)/            FRONT END  pages users see (route group, not in the URL)
 │   ├── layout.tsx                 shared app shell for every page
 │   ├── page.tsx                   "/" homepage
-│   └── tap/page.tsx               "/tap" Tap / Connect screen
+│   ├── tap/page.tsx               "/tap" Tap / Connect
+│   ├── matches/page.tsx           "/matches"
+│   ├── sessions/page.tsx          "/sessions"
+│   ├── profile/page.tsx           "/profile" My Profile
+│   ├── directory/page.tsx         "/directory"
+│   └── orgs/page.tsx              "/orgs"
 ├── api/                BACK END   REST routes (Section 6), server only
 │   ├── students/  match/  connect/  skills/  sessions/  orgs/  health/
 ├── nfc-test/           BACK END   Pau's Web NFC hardware test page (/nfc-test)
 ├── layout.tsx          FRONT END  fonts + viewport (wraps every page)
 └── globals.css         FRONT END  HAU design tokens
-components/             FRONT END  layout/ · home/ · shared/
+components/             FRONT END  layout/ · home/ · tap/ · matches/ · sessions/ · profile/ · directory/ · orgs/ · shared/
 hooks/                  FRONT END  React hooks
 lib/
 ├── api.ts              FRONT END  the only file the UI uses to get data
@@ -62,7 +67,12 @@ app/
 ├── (pages)/
 │   ├── layout.tsx               wraps every page in <AppShell>
 │   ├── page.tsx                 "/" route → <HomePage />
-│   └── tap/page.tsx             "/tap" route → <TapScreen />
+│   ├── tap/page.tsx             "/tap" → <TapScreen />
+│   ├── matches/page.tsx         "/matches" → <MatchesScreen />
+│   ├── sessions/page.tsx        "/sessions" → <SessionsScreen />
+│   ├── profile/page.tsx         "/profile" → <ProfileScreen />
+│   ├── directory/page.tsx       "/directory" → <DirectoryScreen />
+│   └── orgs/page.tsx            "/orgs" → <OrgsScreen />
 ├── layout.tsx                   fonts + mobile viewport        (edited)
 └── globals.css                  HAU tokens, depth, animations  (edited)
 components/
@@ -83,11 +93,20 @@ components/
 │   ├── profile-modal.tsx
 │   ├── match-reason.ts
 │   └── skill-categories.ts
-├── tap/                         Tap / Connect screen (Step 2A)
-│   └── tap-screen.tsx
+├── tap/tap-screen.tsx           Tap / Connect (Step 2A)
+├── matches/matches-screen.tsx   ranked matches page
+├── sessions/                    Sessions page
+│   ├── sessions-screen.tsx
+│   ├── session-slip.tsx         one session as a registrar slip + confirm
+│   └── meetup-spots.tsx
+├── profile/profile-screen.tsx   My Profile + Add a skill
+├── directory/directory-screen.tsx
+├── orgs/orgs-screen.tsx
 └── shared/                      reusable building blocks for any page
     ├── graphics.tsx             PeerLink SVG emblem, guilloché, contactless mark, credit seal
     ├── mini-pass.tsx
+    ├── match-note.tsx           yellow-pad "why you match" note
+    ├── page-header.tsx
     ├── button.tsx
     ├── avatar.tsx
     ├── skill-tag.tsx
@@ -97,7 +116,7 @@ components/
 hooks/
 ├── use-app.tsx
 ├── use-nfc.ts
-├── use-active-section.ts
+├── use-peer-modals.tsx
 ├── use-async.ts
 ├── use-current-student.ts
 └── use-directory.ts
@@ -120,14 +139,14 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 | `hooks/use-async.ts` | Runs one API call and exposes `loading / error / success` + `reload`. Keeps old data on screen while reloading. |
 | `hooks/use-current-student.ts` | The "I am:" picker (no real login). Saved in localStorage; defaults to Ana. |
 | `hooks/use-directory.ts` | Loads students together with their skills. |
-| `hooks/use-active-section.ts` | Scroll spy: highlights the nav item for the homepage section in view. |
+| `hooks/use-peer-modals.tsx` | The View Profile + Request Session modals, shared by Home, Matches and Directory. |
 
 ### Layout (`components/layout/`)
 | File | Purpose |
 |---|---|
 | `app-shell.tsx` | Wraps every page: skip link, top bar, nav, loading/error states, and the `useApp()` data. |
 | `top-bar.tsx` | PeerLink emblem + wordmark, verified `HAU · School of Computing` pill, "I am:" dropdown, credits chip, and a "Demo data" tag when not live. |
-| `app-nav.tsx` | Floating rounded bottom bar on phones (safe-area padding), sidebar rail on `lg:` screens. Real links: Home, `/tap`, and homepage sections (Matches, Sessions, My Profile) until those pages exist. |
+| `app-nav.tsx` | Floating rounded bottom bar on phones (safe-area padding), sidebar rail on `lg:` screens. Every item is a real page. Phone bottom bar: Home, Tap / Connect, Matches, Sessions, My Profile. Desktop sidebar adds "Explore": Directory, Orgs (on phones those are linked from the homepage sections). |
 
 ### Homepage (`components/home/`)
 | File | Purpose |
@@ -149,16 +168,29 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 |---|---|
 | `tap-screen.tsx` | Start scanning (Web NFC) + an always-visible registrar "Enter code" field. Five results: matched (two passes + yellow-pad reason + Request session), no overlap yet, unknown code (or your own ID), NFC not supported, network error. Practice link for laptops/iPhones. Replaces the old connect modal. |
 
+### Full pages (Part 3)
+| File | Purpose |
+|---|---|
+| `matches/matches-screen.tsx` | Every match, ranked (No. 1, No. 2…) with the score spelled out ("9 pts · 2 skill overlaps") and the reason on yellow pad. |
+| `sessions/sessions-screen.tsx` | Slips sorted into "Needs your signature", "Waiting on the other side", "Done". Meetup spots on the side. |
+| `sessions/session-slip.tsx` | One session as a registrar slip: teacher + learner signature boxes, a rubber stamp ("WAITING FOR ANA" → "VERIFIED & COMPLETED"), and the Confirm button only for whoever still has to sign. |
+| `sessions/meetup-spots.tsx` | Suggested campus spots + "Propose Time & Spot" (honest preview: no API route to save it yet). |
+| `profile/profile-screen.tsx` | Your pass (without the tap buttons), bio, interests, what a tap shares, your skills, and the Add a skill form on yellow pad (suggests existing skill names; handles duplicates). |
+| `directory/directory-screen.tsx` | Full directory (search, pills, active now). `?q=Figma` pre-fills the search. |
+| `orgs/orgs-screen.tsx` | Org crests, recruiting skills (yours outlined in gold), a filter that uses `getOrgs({ skill })`, and "Find classmates with X" links. |
+
 ### Shared (`components/shared/`)
 | File | Purpose |
 |---|---|
-| `graphics.tsx` | Hand-made inline SVGs: PeerLink emblem (two woven links), guilloché security pattern (spirograph formula), contactless mark, Learning Credits gold rubber stamp (ink texture via SVG filter), ID barcode generated from the tap code. No image files. |
+| `graphics.tsx` | Hand-made inline SVGs: PeerLink emblem (two woven links), guilloché security pattern (spirograph formula), contactless mark, Learning Credits gold rubber stamp, ID barcode generated from the tap code, session-slip ConfirmStamp, OrgCrest shields, and SpotArt drawings for empty states. Stamps share one ink filter (rough edges + specks where ink didn't take). No image files. |
+| `match-note.tsx` | The yellow-pad "why you match" note + Kalam "Perfect swap!". Used on cards, the profile modal and the tap result. |
+| `page-header.tsx` | Eyebrow + varsity title + one sentence at the top of each page. |
 | `mini-pass.tsx` | Small HAU pass (name, program, tap code) used on the tap result and the homepage handshake preview. |
 | `button.tsx` | Primary (maroon), secondary, gold and ghost buttons, ≥44px tall, press feedback. |
 | `avatar.tsx` | Initials avatars (no photos stored). |
 | `skill-tag.tsx` | Pastel Can Teach (green) / Wants to Learn (blue) tags. |
 | `modal.tsx` | Accessible modal on native `<dialog>` (focus trap, Esc to close). Bottom sheet on phones. |
-| `states.tsx` | Loading skeleton, empty and error blocks. |
+| `states.tsx` | Loading skeleton, empty (with a drawing and a next step) and error blocks. |
 | `section-heading.tsx` | Section title + one-line explainer. |
 
 ### Edited create-next-app files
@@ -178,7 +210,8 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 - Text and badge contrast all ≥ 4.5:1 (lowest: white/80 on the pass, 5.5:1). Placeholders 4.8:1.
 - Focus ring: maroon on light surfaces (11:1), pale gold on the maroon pass (6.9:1). Input outlines 3.6:1.
 - "Skip to content" link, labelled inputs, 16px input text (no iOS zoom), 44px+ tap targets, screen-reader note when "I am:" changes.
-- No horizontal scroll at 390×844 or 1440×900. Animations switch off with reduced motion.
+- No horizontal scroll at 375, 390 and 1440 wide on all 7 pages. Animations switch off with reduced motion.
+- Part 3 check: one `<h1>` per page, every input/select has a visible label, inputs 16px, buttons ≥44px.
 
 ## Run it
 
@@ -192,10 +225,11 @@ npm run dev        # http://localhost:3000
 ## Demo script check (Section 8)
 
 1. "I am: Ana" → 3 credits, teaches Python, wants Figma.
-2. Tap / Scan Student ID → `/tap` → Start scanning (Android) or Enter code `BEN-2402` → "You matched!"
-3. Request Figma session → See Sessions.
-4. Switch "I am:" to Ben → Sessions → Confirm → "Waiting for Ana", credits unchanged.
-5. Switch to Ana → Confirm → completed. Ben 4, Ana 2.
+2. Tap / Scan Student ID → `/tap` → Start scanning (Android) or Enter code `BEN-2402` → "You matched!" on yellow pad.
+3. Request Figma session → See Sessions (`/sessions`): slip stamped "WAITING FOR BOTH".
+4. Switch "I am:" to Ben → Confirm → stamp "WAITING FOR ANA", credits unchanged.
+5. Switch to Ana → Confirm → stamp "VERIFIED & COMPLETED", credit chip re-stamps. Ben 4, Ana 2.
+6. Directory search, Orgs.
 
 Mock data lives in browser memory, so a page refresh resets the demo.
 

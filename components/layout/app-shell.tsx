@@ -12,17 +12,11 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { isLive } from "@/lib/api";
 import { AppContext } from "@/hooks/use-app";
-import { useActiveSection } from "@/hooks/use-active-section";
 import { useCurrentStudent } from "@/hooks/use-current-student";
 import { useDirectory } from "@/hooks/use-directory";
 import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
-import { AppNav, type NavKey } from "./app-nav";
+import { AppNav, navKeyFor } from "./app-nav";
 import { TopBar } from "./top-bar";
-
-/** Homepage sections the nav highlights while you scroll (pass → Home). */
-const HOME_SECTIONS: Record<string, NavKey> = { pass: "home", connect: "connect", matches: "matches", sessions: "sessions" };
-/** Pages that own a nav item outright. */
-const PAGE_NAV: Record<string, NavKey> = { "/tap": "connect" };
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -44,9 +38,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     people.find((p) => p.id === studentId) ?? people.find((p) => p.name.toLowerCase().startsWith("ana")) ?? people[0];
   const myId = me?.id ?? studentId;
 
-  const onHome = pathname === "/";
-  const [homeSection, setHomeSection] = useActiveSection<NavKey>(HOME_SECTIONS, "home", onHome && !!me);
-  const active: NavKey = PAGE_NAV[pathname] ?? (onHome ? homeSection : "home");
 
   return (
     <AppContext.Provider value={{ people, me, myId, setStudentId, refresh, version, live }}>
@@ -60,7 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <TopBar students={people} currentId={myId} onChange={setStudentId} live={live} />
 
         <div className="mx-auto max-w-7xl px-4 pb-36 pt-5 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:pb-12">
-          <AppNav active={active} onSelect={setHomeSection} />
+          <AppNav active={navKeyFor(pathname)} />
 
           <main id="main" tabIndex={-1} className="min-w-0 focus:outline-none">
             {directory.status === "loading" && <SkeletonCards count={3} label="Loading PeerLink" />}

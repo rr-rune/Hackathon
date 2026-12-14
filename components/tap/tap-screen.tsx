@@ -22,7 +22,8 @@ import { useNfc } from "@/hooks/use-nfc";
 import { Button } from "@/components/shared/button";
 import { ContactlessMark } from "@/components/shared/graphics";
 import { MiniPass } from "@/components/shared/mini-pass";
-import { firstName, isSwap, matchReason } from "@/components/home/match-reason";
+import { firstName } from "@/components/home/match-reason";
+import { MatchNote } from "@/components/shared/match-note";
 
 type Result =
   | { kind: "none" }
@@ -177,7 +178,7 @@ export function TapScreen() {
         {showPractice && practice && (
           <p className="mt-3 text-sm text-muted">
             No NFC on this device?{" "}
-            <button type="button" onClick={() => lookup(practice.nfc_code)} className="font-semibold text-maroon underline underline-offset-4">
+            <button type="button" onClick={() => lookup(practice.nfc_code)} className="inline-flex min-h-11 items-center text-left font-semibold text-maroon underline underline-offset-4">
               Practice with {firstName(practice.name)}&rsquo;s code ({practice.nfc_code})
             </button>
           </p>
@@ -233,12 +234,7 @@ export function TapScreen() {
             </div>
 
             {result.kind === "matched" ? (
-              <div className="relative mt-4">
-                {isSwap(result.match) && (
-                  <span className="absolute -top-3 right-2 z-10 -rotate-3 font-hand text-[15px] text-maroon">Perfect swap!</span>
-                )}
-                <p className="yellow-pad rounded-lg py-[0.6rem] pl-9 pr-3 text-[15px] leading-6 ring-1 ring-gold/40">{matchReason(result.match)}</p>
-              </div>
+              <MatchNote match={result.match} className="mt-5" />
             ) : (
               <p className="mt-4 flex items-start gap-2 rounded-xl bg-canvas p-3 text-[15px]">
                 <CircleSlash className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden="true" />
@@ -269,7 +265,7 @@ export function TapScreen() {
               <p role="status" className={`mt-3 text-[15px] font-semibold ${requestMsg.ok ? "text-teach-fg" : "text-maroon"}`}>
                 {requestMsg.text}{" "}
                 {requestMsg.ok && (
-                  <Link href="/#sessions" className="underline underline-offset-4">
+                  <Link href="/sessions" className="underline underline-offset-4">
                     See Sessions
                   </Link>
                 )}

@@ -10,7 +10,7 @@ import { Avatar } from "@/components/shared/avatar";
 import { Button } from "@/components/shared/button";
 import { Modal } from "@/components/shared/modal";
 import { SkillRow } from "@/components/shared/skill-tag";
-import { matchReason } from "./match-reason";
+import { MatchNote } from "@/components/shared/match-note";
 
 export function ProfileModal({
   peer,
@@ -30,7 +30,7 @@ export function ProfileModal({
         <Avatar name={peer.name} size="lg" />
         <p className="text-sm">{peer.bio}</p>
       </div>
-      {match && match.score > 0 && <p className="mt-4 rounded-xl bg-gold-50 p-3 text-sm ring-1 ring-gold/40">{matchReason(match)}</p>}
+      {match && <MatchNote match={match} className="mt-5" />}
       <div className="mt-4 grid gap-2">
         <SkillRow label="Can teach" skills={peer.teach} type="teach" />
         <SkillRow label="Want to learn" skills={peer.want} type="want" />

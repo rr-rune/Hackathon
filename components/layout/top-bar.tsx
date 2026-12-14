@@ -74,7 +74,8 @@ export function TopBar({
             {me ? `Now viewing as ${me.name}, ${me.credits} credits` : ""}
           </p>
           {me && (
-            <span className="tabular hidden rounded-full bg-gold px-3 py-1.5 font-display text-sm text-ink sm:inline-flex" aria-label={`${me.credits} learning credits`}>
+            // New key when the number changes → the chip re-stamps (seal-pop in globals.css)
+            <span key={`${me.id}-${me.credits}`} className="seal-pop tabular hidden rounded-full bg-gold px-3 py-1.5 font-display text-sm text-ink sm:inline-flex">
               {me.credits} Credits
             </span>
           )}

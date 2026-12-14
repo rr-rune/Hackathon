@@ -7,7 +7,7 @@
  * The top bar, nav and student list come from the app shell (useApp).
  * This page loads its own extras and passes them to each section:
  *   - matches, sessions, orgs (useAsync + lib/api.ts)
- *   - which preview modal is open
+ *   - the profile/request modals (usePeerModals)
  * After a change (session requested/confirmed) `refresh()` bumps `version`, so every
  * section reloads and shows fresh credits.
  *
@@ -15,16 +15,13 @@
  * main column + right rail (the sidebar nav comes from the shell).
  */
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { getMatches, getOrgs, getSessions, previewData, type Match } from "@/lib/api";
+import { getMatches, getOrgs, getSessions, previewData } from "@/lib/api";
 import { useApp } from "@/hooks/use-app";
 import { useAsync } from "@/hooks/use-async";
-import type { StudentWithSkills } from "@/hooks/use-directory";
+import { usePeerModals } from "@/hooks/use-peer-modals";
 import { CampusPassCard } from "./campus-pass-card";
 import { DirectoryFeed } from "./directory-feed";
 import { OrgDiscovery } from "./org-discovery";
-import { ProfileModal } from "./profile-modal";
-import { RequestModal } from "./request-modal";
 import { SessionsPreview } from "./sessions-preview";
 import { SmartMatches } from "./smart-matches";
 import { TapConnectPreview } from "./tap-connect-preview";
@@ -38,8 +35,7 @@ export function HomePage() {
   const sessions = useAsync(() => getSessions({ studentId: myId }), [myId, version]);
   const orgs = useAsync(() => getOrgs(), []);
 
-  const [requestFor, setRequestFor] = useState<{ peer: StudentWithSkills; match?: Match } | null>(null);
-  const [viewing, setViewing] = useState<{ peer: StudentWithSkills; match?: Match } | null>(null);
+  const peers = usePeerModals();
 
   const matchList = matches.data?.matches ?? [];
   const top = matchList[0];
@@ -47,11 +43,8 @@ export function HomePage() {
   // Hero buttons open the real Tap / Connect screen.
   const openTap = () => router.push("/tap");
   const openCode = () => router.push("/tap?enter=code");
-  const onRequest = (peer: StudentWithSkills, match?: Match) => {
-    setViewing(null);
-    setRequestFor({ peer, match });
-  };
-  const onView = (peer: StudentWithSkills, match?: Match) => setViewing({ peer, match });
+  const onRequest = peers.request;
+  const onView = peers.view;
 
   return (
     <>
@@ -66,7 +59,7 @@ export function HomePage() {
             <SmartMatches state={matches} people={people} activeIds={previewData.activeNowIds} onRequest={onRequest} onView={onView} />
           </div>
           <div className="order-5 lg:order-none">
-            <DirectoryFeed me={me} people={people} matches={matchList} activeIds={previewData.activeNowIds} onRequest={onRequest} onView={onView} />
+            <DirectoryFeed limit={4} me={me} people={people} matches={matchList} activeIds={previewData.activeNowIds} onRequest={onRequest} onView={onView} />
           </div>
         </div>
 
@@ -75,7 +68,7 @@ export function HomePage() {
             <TapConnectPreview me={me} top={top} onTry={openTap} />
           </div>
           <div className="order-4 lg:order-none">
-            <SessionsPreview me={me} people={people} state={sessions} slots={previewData.suggestedSlots} onChanged={refresh} />
+            <SessionsPreview me={me} people={people} state={sessions} onChanged={refresh} />
           </div>
           <div className="order-6 lg:order-none">
             <OrgDiscovery me={me} state={orgs} />
@@ -83,20 +76,7 @@ export function HomePage() {
         </aside>
       </div>
 
-      <RequestModal
-        key={requestFor?.peer.id ?? "none"}
-        peer={requestFor?.peer ?? null}
-        me={me}
-        suggested={requestFor?.match?.theyTeachYouWant[0]}
-        onClose={() => setRequestFor(null)}
-        onChanged={refresh}
-      />
-      <ProfileModal
-        peer={viewing?.peer ?? null}
-        match={viewing?.match}
-        onClose={() => setViewing(null)}
-        onRequest={() => viewing && onRequest(viewing.peer, viewing.match)}
-      />
+      {peers.modals}
     </>
   );
 }
