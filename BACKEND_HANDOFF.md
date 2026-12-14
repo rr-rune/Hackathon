@@ -1,6 +1,6 @@
 # BACKEND_HANDOFF.md — Front end → Back end bridge
 
-**From:** Front end (Step 1, branch `feat/frontend-homepage`)
+**From:** Front end (Step 1, branch `frontend`)
 **For:** Pau and Pau's Claude session (owner of `app/api/`, `lib/db/`, `supabase/`)
 **Source of truth:** `CLAUDE.md` Sections 5 (data model) and 6 (API contract). Nothing here changes a LOCKED section.
 
@@ -76,3 +76,28 @@ Column names are snake_case, exactly like the tables. Request bodies are camelCa
 ## 6. Front-end-only data (no table needed)
 
 `lib/mock-data.ts` also exports `activeNowIds` (the "Active on Campus Now" strip) and `suggestedSlots` (meetup suggestions). These are decoration for the homepage preview and are **not** part of the Section 5 model. The back end does not need to store them.
+
+## 7. Already lined up with the `backend` branch
+
+`lib/db/respond.ts` on `backend` returns the same `{ ok, code, message, data }` envelope and the same `ApiCode` list as `lib/api.ts`. Error codes come back with 4xx/5xx statuses, which is fine: the front end reads the JSON body whatever the status.
+
+## 8. Ready-to-copy starter prompt for the back-end Claude session
+
+```text
+Read CLAUDE.md completely and follow every LOCKED section and Section 13 working rule.
+You are working for Pau (back end) on the `backend` branch of rr-rune/Hackathon.
+Only create or edit files in app/api/, lib/db/, supabase/. Never touch app/(pages)/,
+components/, hooks/, lib/api.ts, lib/mock-data.ts, app/layout.tsx, app/globals.css.
+Flag any change to types/index.ts or the Section 6 contract before making it.
+
+Read BACKEND_HANDOFF.md and lib/api.ts (front-end bridge, read only). Then:
+1. Build every Section 6 route so its response matches what lib/api.ts returns from mock data
+   (same data keys, same codes, plain-sentence messages).
+2. Seed Supabase with the same rows as lib/mock-data.ts (Ana ANA-2401 and Ben BEN-2402 at 3 credits).
+3. Make POST /api/sessions/[id]/confirm atomic: move credits (teacher +1, learner -1) and set
+   status 'completed' in one transaction, only when both sides have confirmed, never twice.
+4. Keep SUPABASE_SERVICE_ROLE_KEY server-only. Do not let /api/health break `npm run build`
+   when env vars are missing.
+Work one step at a time: explain each file in plain English, list files changed, give a
+commit message, and wait for "next".
+```
