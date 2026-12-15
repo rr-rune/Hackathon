@@ -128,7 +128,8 @@ export function useNfc(onCode: (code: string, serial: string) => void) {
       };
       reader.onreadingerror = () => {
         // Keep listening: the next tap may read fine.
-        setReason("That tag couldn't be read. Hold it still against the back of the phone and try again.");
+        // Common with school IDs (MIFARE Classic / locked formats) that Chrome can't read.
+        setReason("This ID uses a locked format. Scan it in the NFC Tools app, copy its Serial Number, and tap \u201cPaste from NFC Tools\u201d below.");
       };
       // Chrome shows its own "Allow NFC?" prompt the first time.
       await reader.scan({ signal: controller.signal });

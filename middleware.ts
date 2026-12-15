@@ -17,6 +17,15 @@ const withTimeout = <T,>(p: Promise<T>, ms: number) =>
   Promise.race([p, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
 
 export async function middleware(request: NextRequest) {
+  // A tag written with NFC Tools may point at the home page (/?code=BEN-01): send it to the
+  // Tap screen, which looks the code up straight away (and survives the login step via ?next=).
+  const params = request.nextUrl.searchParams;
+  if (request.nextUrl.pathname === "/" && (params.get("code") || params.get("uid"))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/tap";
+    return NextResponse.redirect(url);
+  }
+
   if (process.env.NEXT_PUBLIC_REQUIRE_LOGIN === "false") return NextResponse.next();
 
   const { pathname, search } = request.nextUrl;

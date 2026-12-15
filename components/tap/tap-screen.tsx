@@ -21,6 +21,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import Link from "next/link";
+import { ClipboardPaste } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -36,6 +37,7 @@ import {
 } from "@/lib/api";
 import { useApp } from "@/hooks/use-app";
 import { useNfc } from "@/hooks/use-nfc";
+import { readCopiedId, useCopiedIdOnReturn } from "@/hooks/use-nfc-tools";
 import { Button } from "@/components/shared/button";
 import { ContactlessMark } from "@/components/shared/graphics";
 import { MiniPass } from "@/components/shared/mini-pass";
@@ -84,7 +86,7 @@ export function TapScreen() {
           found.code !== "STUDENT_NOT_FOUND"
             ? found.message
             : value.includes(":") // a school ID's serial, not a typed code
-              ? "That ID isn\u2019t linked to anyone yet. Ask them to link it on their Tap page first."
+              ? "That ID isn\u2019t linked to anyone yet. Its owner can link it on My Profile."
               : "",
       });
     }
@@ -152,6 +154,24 @@ export function TapScreen() {
   // One reader, two jobs: before linking it reads YOUR card; after, a classmate's.
   const nfc = useNfc((tagCode, serial) => (mustLink ? linkMine(serial) : lookup(tagCode)));
 
+  /* ---------- NFC Tools: paste a copied Serial Number or tap link ---------- */
+  const [pasteMsg, setPasteMsg] = useState<string | null>(null);
+  const lookupCopied = (value: string) => {
+    setPasteMsg(null);
+    setCode(value);
+    lookup(value);
+  };
+  const pasteFromNfcTools = async () => {
+    const res = await readCopiedId();
+    if ("error" in res) {
+      setPasteMsg(res.error);
+      codeInput.current?.focus();
+      return;
+    }
+    lookupCopied(res.payload.value);
+  };
+  const returned = useCopiedIdOnReturn();
+
   // Unknown code → the code field shakes once (the message below says why).
   const [shakeRef, shake] = useShake();
   useEffect(() => {
@@ -171,14 +191,14 @@ export function TapScreen() {
 
   // Opened from a PeerLink sticker (/tap?code=BEN-2402): look that person up straight away,
   // then drop ?code= from the address so a refresh doesn't tap them again.
-  const linkedCode = params.get("code");
+  const linkedCode = params.get("code") ?? params.get("uid"); // NFC Tools tags carry either
   const handledLink = useRef<string | null>(null);
   useEffect(() => {
     if (!linkedCode || handledLink.current === linkedCode) return;
     handledLink.current = linkedCode;
     const clean = linkedCode.trim().toUpperCase();
     setCode(clean);
-    lookup(clean);
+    lookup(clean); // lib/api.ts reads codes, serials and links alike
     window.history.replaceState(null, "", "/tap");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per link, not per render
   }, [linkedCode]);
@@ -232,6 +252,12 @@ export function TapScreen() {
             {noNfc
               ? "Linking needs Chrome on an Android phone. Open PeerLink there, or enter a classmate\u2019s code below."
               : "Scan your own school ID once. After that, a classmate who taps your ID gets your profile."}
+          </p>
+          <p className="mt-1 text-sm">
+            Chrome can&rsquo;t read your ID?{" "}
+            <Link href="/profile#physical-id" className="font-semibold text-maroon underline underline-offset-2">
+              Link it with NFC Tools on My Profile
+            </Link>
           </p>
         </div>
       ) : (
@@ -364,7 +390,32 @@ export function TapScreen() {
           </Button>
         </div>
         <p id="tap-code-hint" className="mt-1.5 text-sm text-muted">
-          Shown on their PeerLink ID, under “Tap code”.
+          Their tap code, or the Serial number NFC Tools shows for their ID.
+        </p>
+        {returned.copied && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-gold/15 p-3 text-sm">
+            <span>Copied from NFC Tools:</span>
+            <span className="font-mono font-bold">{returned.copied.value}</span>
+            <Button
+              type="button"
+              className="min-h-11"
+              onClick={() => {
+                lookupCopied(returned.copied!.value);
+                returned.dismiss();
+              }}
+            >
+              Use copied ID
+            </Button>
+            <button type="button" onClick={returned.dismiss} className="min-h-11 px-2 font-semibold text-muted underline underline-offset-2">
+              Not now
+            </button>
+          </div>
+        )}
+        <Button type="button" variant="secondary" className="mt-3 min-h-12 w-full text-base" onClick={pasteFromNfcTools}>
+          <ClipboardPaste className="size-5" aria-hidden="true" /> Paste from NFC Tools
+        </Button>
+        <p role="status" aria-live="polite" className="empty:hidden">
+          {pasteMsg && <span className="mt-2 block text-sm font-semibold text-maroon">{pasteMsg}</span>}
         </p>
       </form>
       {showPractice && practice && (
