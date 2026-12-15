@@ -2,34 +2,39 @@
 
 /**
  * components/layout/app-nav.tsx — main navigation.
- * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
+ * OWNER: Front end · Created by Dang in Step 1 (branch frontend) · reworked Dec 15 (dashboard layout)
+ *
  *   Phone/tablet: floating rounded bar at the bottom, lifted above the iOS home
  *                 indicator / Android gesture bar with env(safe-area-inset-bottom).
- *   Desktop (lg): a sticky left sidebar with one "Explore" group covering every page,
- *                 from Home down to Organizations.
+ *   Desktop (lg): a full-height left sidebar fixed to the side of the window
+ *                 (layout from the "dashboard" reference): wordmark at the top,
+ *                 every page in the middle, My Profile + Log out pinned to the bottom.
  *
  * Phones show the five everyday screens in the bottom bar; Directory and
- * Organizations are linked from the homepage sections on phones.
+ * Organizations are reached from the homepage on phones.
  */
-import { CalendarClock, Flag, Home, Nfc, Sparkles, UserRound, UsersRound } from "lucide-react";
+import { CalendarClock, Flag, LayoutGrid, Nfc, Sparkles, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
+import { PeerLinkEmblem } from "@/components/shared/graphics";
+import { LogoutButton } from "./logout-button";
 
 export type NavKey = "home" | "connect" | "matches" | "sessions" | "profile" | "directory" | "orgs";
 
-type Item = { key: NavKey; label: string; href: string; Icon: typeof Home };
+type Item = { key: NavKey; label: string; href: string; Icon: typeof LayoutGrid };
 
-const main: Item[] = [
-  { key: "home", label: "Home", href: "/", Icon: Home },
-  { key: "connect", label: "Tap / Connect", href: "/tap", Icon: Nfc },
-  { key: "matches", label: "Matches", href: "/matches", Icon: Sparkles },
-  { key: "sessions", label: "Sessions", href: "/sessions", Icon: CalendarClock },
-  { key: "profile", label: "My Profile", href: "/profile", Icon: UserRound },
-];
-const more: Item[] = [
-  { key: "directory", label: "Directory", href: "/directory", Icon: UsersRound },
-  { key: "orgs", label: "Organizations", href: "/orgs", Icon: Flag },
-];
-const all: Item[] = [...main, ...more];
+const home: Item = { key: "home", label: "Home", href: "/", Icon: LayoutGrid };
+const connect: Item = { key: "connect", label: "Tap / Connect", href: "/tap", Icon: Nfc };
+const matches: Item = { key: "matches", label: "Matches", href: "/matches", Icon: Sparkles };
+const sessions: Item = { key: "sessions", label: "Sessions", href: "/sessions", Icon: CalendarClock };
+const profile: Item = { key: "profile", label: "My Profile", href: "/profile", Icon: UserRound };
+const directory: Item = { key: "directory", label: "Directory", href: "/directory", Icon: UsersRound };
+const orgs: Item = { key: "orgs", label: "Organizations", href: "/orgs", Icon: Flag };
+
+/** Phone bottom bar: the five everyday screens. */
+const phone: Item[] = [home, connect, matches, sessions, profile];
+/** Desktop sidebar: every page; My Profile sits at the bottom with Log out. */
+const side: Item[] = [home, connect, matches, sessions, directory, orgs];
+const all: Item[] = [...side, profile];
 
 /** Which nav item a URL belongs to. */
 export function navKeyFor(pathname: string): NavKey {
@@ -43,8 +48,8 @@ function SideLink({ item: { label, href, Icon }, on }: { item: Item; on: boolean
       <Link
         href={href}
         aria-current={on ? "page" : undefined}
-        className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold ${
-          on ? "bg-maroon text-white" : "text-muted hover:bg-card hover:text-ink"
+        className={`flex min-h-11 items-center gap-3 rounded-xl border px-3 text-[15px] font-semibold transition-colors ${
+          on ? "border-line bg-canvas text-maroon" : "border-transparent text-muted hover:text-ink"
         }`}
       >
         <Icon className="size-5" aria-hidden="true" />
@@ -54,13 +59,13 @@ function SideLink({ item: { label, href, Icon }, on }: { item: Item; on: boolean
   );
 }
 
-export function AppNav({ active }: { active: NavKey }) {
+export function AppNav({ active, loginMode = true }: { active: NavKey; loginMode?: boolean }) {
   return (
     <>
       {/* Phone / tablet: floating bottom bar */}
       <nav aria-label="Main" className="bottom-safe fixed inset-x-3 z-40 lg:hidden">
         <ul className="mx-auto flex max-w-md items-stretch justify-between glass rounded-[1.4rem] p-1.5 shadow-lift">
-          {main.map(({ key, label, href, Icon }) => {
+          {phone.map(({ key, label, href, Icon }) => {
             const on = active === key;
             return (
               <li key={key} className="flex-1">
@@ -80,17 +85,34 @@ export function AppNav({ active }: { active: NavKey }) {
         </ul>
       </nav>
 
-      {/* Desktop: sidebar. One Explore group holds every page, Home to Organizations. */}
-      <nav aria-labelledby="explore-label" className="sticky top-20 hidden self-start lg:block">
-        <p id="explore-label" className="mb-2 px-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
-          Explore
-        </p>
-        <ul className="grid gap-1">
-          {all.map((item) => (
-            <SideLink key={item.key} item={item} on={active === item.key} />
-          ))}
-        </ul>
-      </nav>
+      {/* Desktop: full-height sidebar on the left edge of the window */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-card lg:flex">
+        {/* Same height as the top bar, so the wordmark lines up with the greeting */}
+        <Link href="/" className="flex h-20 shrink-0 items-center gap-2.5 px-6" aria-label="PeerLink home">
+          <PeerLinkEmblem size={32} />
+          <span className="font-display text-[1.5rem] text-ink">
+            Peer<span className="text-maroon">Link</span>
+          </span>
+        </Link>
+
+        <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col px-4 pb-5 pt-3">
+          <ul className="grid gap-1">
+            {side.map((item) => (
+              <SideLink key={item.key} item={item} on={active === item.key} />
+            ))}
+          </ul>
+
+          {/* Bottom group, like "Help Center / Settings" in the reference */}
+          <ul className="mt-auto grid gap-1 border-t border-line pt-4">
+            <SideLink item={profile} on={active === "profile"} />
+            {loginMode && (
+              <li>
+                <LogoutButton variant="nav" />
+              </li>
+            )}
+          </ul>
+        </nav>
+      </aside>
     </>
   );
 }

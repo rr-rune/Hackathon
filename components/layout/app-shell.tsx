@@ -73,11 +73,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <TopBar students={people} currentId={myId} onChange={setStudentId} live={live} loginMode={LOGIN_REQUIRED} />
+        {/* Desktop: fixed sidebar on the left (from AppNav); everything else sits to its right */}
+        {/* key: a new login gets a fresh nav (its Log out button not stuck on "Logging out…") */}
+        <AppNav key={myId} active={navKeyFor(pathname)} loginMode={LOGIN_REQUIRED} />
 
-        <div className="mx-auto max-w-7xl px-4 pb-36 pt-5 lg:grid lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-8 lg:px-8 lg:pb-12">
-          <AppNav active={navKeyFor(pathname)} />
+        <div className="min-w-0 lg:pl-60">
+          <TopBar students={people} currentId={myId} onChange={setStudentId} live={live} loginMode={LOGIN_REQUIRED} />
 
+          <div className="mx-auto max-w-[1440px] px-4 pb-36 pt-5 lg:px-8 lg:pb-12 lg:pt-7">
           <main id="main" tabIndex={-1} className="min-w-0 focus:outline-none">
             {(directory.status === "loading" || login.status === "loading" || login.refreshing || (!me && directory.refreshing)) && (
               <SkeletonCards count={3} label="Loading PeerLink" />
@@ -96,6 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
             {me && !login.refreshing && children}
           </main>
+          </div>
         </div>
       </div>
       </ToastProvider>

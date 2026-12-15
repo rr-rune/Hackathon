@@ -8,6 +8,7 @@
  * Then back to /login. In mock mode the demo data stays in memory (no full reload), so you
  * can log in as Ben next and confirm Ana's request (CLAUDE.md Section 8, step 4).
  */
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -15,7 +16,8 @@ import { clearDemoSession } from "@/lib/demo-session";
 import { SUPABASE_READY } from "@/components/auth/log-in";
 import { Button } from "@/components/shared/button";
 
-export function LogoutButton() {
+/** variant "nav" = a plain sidebar row (desktop sidebar); default = a small button (top bar). */
+export function LogoutButton({ variant = "button" }: { variant?: "button" | "nav" }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -33,6 +35,20 @@ export function LogoutButton() {
     }
     router.push("/login");
     router.refresh(); // re-run the middleware so it sees we're logged out
+  }
+
+  if (variant === "nav") {
+    return (
+      <button
+        type="button"
+        onClick={handleLogout}
+        disabled={busy}
+        className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-transparent px-3 text-left text-[15px] font-semibold text-muted transition-colors hover:text-ink disabled:opacity-60"
+      >
+        <LogOut className="size-5" aria-hidden="true" />
+        {busy ? "Logging out…" : "Log out"}
+      </button>
+    );
   }
 
   return (
