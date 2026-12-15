@@ -3,8 +3,8 @@ import { ApiError, handleError, success } from "@/lib/db/respond";
 import { readJson, requireString } from "@/lib/db/validate";
 import { STUDENT_COLUMNS } from "@/lib/db/queries";
 
-// Only used when REQUIRE_LOGIN=true (see lib/db/auth.ts). Not part of the Section 6
-// contract: it is the optional Supabase Auth add-on awaiting the lead's approval.
+// Used by the Sign up page (CLAUDE.md Section 3 rule 5). Small addition to the Section 6
+// contract, same { ok, code, message, data } envelope.
 
 /** Short manual code like "K7QX2M". No 0/O/1/I, so it's easy to type on the Tap screen. */
 function generateCode(length = 6) {

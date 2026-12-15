@@ -2,11 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
-  // Login is OFF by default (CLAUDE.md Section 3 rule 5: "I am:" dropdown prototype).
-  // Only when REQUIRE_LOGIN=true do we refresh the session and guard pages.
+  // Login guard (CLAUDE.md Section 3 rule 5). Switched on by NEXT_PUBLIC_REQUIRE_LOGIN=true.
+  // When on: refresh the Supabase session cookie and send logged-out visitors to /login.
   // Also skipped if the Supabase public keys aren't set, so mock mode still runs.
   if (
-    process.env.REQUIRE_LOGIN !== "true" ||
+    process.env.NEXT_PUBLIC_REQUIRE_LOGIN !== "true" ||
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   ) {

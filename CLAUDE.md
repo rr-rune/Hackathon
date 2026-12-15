@@ -35,12 +35,13 @@
 | **Must** | Tap-to-connect profile exchange | NFC tap OR manual code entry (fallback always visible) |
 | **Must** | Skill listing | "Can teach" and "Want to learn" lists per student |
 | **Must** | Smart matching | Rule-based overlap only. No AI/ML. |
+| **Must** | Student login (Supabase Auth) | Email/password sign-up and sign-in; replaces the "I am:" dropdown |
 | **Should** | Learning credits + sessions | Two-sided confirmation before credits move |
 | **Could** | Browse directory | Search/filter by skill, interest, program |
 | **Could** | Session scheduling | Time and place for a session |
 | **Could** | Org discovery | Orgs recruiting for specific skills |
 
-**Do not add** features outside this table (chat, payments, AI tutors, real login, notifications, social feed, ratings). If time is left over, polish what exists.
+**Do not add** features outside this table (chat, payments, AI tutors, notifications, social feed, ratings). If time is left over, polish what exists.
 
 ---
 
@@ -50,7 +51,7 @@
 2. **Two-sided confirmation:** credits move only when BOTH teacher and learner confirm a session. One side confirming does nothing to credits.
 3. **Credits rule:** every student starts with 3 credits. Completed session = teacher +1, learner −1. A learner with 0 credits cannot request a session.
 4. **Rule-based matching:** a match is shared interests, shared program, or teach↔want overlap in either direction. Explainable in one sentence.
-5. **No real login (prototype):** user picks their profile from an "I am:" dropdown.
+5. **Real login (Supabase Auth):** students sign up and log in with email + password. Every write-action API route (`/api/skills`, `/api/sessions/request`, `/api/sessions/[id]/confirm`, `/api/connect`) checks that the logged-in student matches the student id in the request — nobody can act as someone else. `students.user_id` links each row to its Supabase Auth account. Switched on by `NEXT_PUBLIC_REQUIRE_LOGIN=true`; with it off, the offline mock demo keeps the "I am:" dropdown.
 6. **Never delete records:** cancelled sessions are marked `cancelled`.
 7. **Secrets:** Supabase service key stays server-side only. Never in client code or git.
 8. **Everyone must be able to explain the code.** Keep it simple and commented.
@@ -75,7 +76,8 @@
 ## 5. Data model (LOCKED)
 
 ```
-students  (id, name, program, year_level, bio, interests text[], nfc_code unique, credits int default 3)
+students  (id, name, program, year_level, bio, interests text[], nfc_code unique, credits int default 3,
+           user_id → auth.users, nullable)
 skills    (id, student_id → students, name, type 'teach'|'want')   unique(student_id, name, type)
 sessions  (id, teacher_id → students, learner_id → students, skill_name,
            status 'requested'|'teacher_confirmed'|'learner_confirmed'|'completed'|'cancelled',
@@ -105,6 +107,8 @@ Codes: `OK`, `STUDENT_NOT_FOUND`, `SKILL_NOT_FOUND`, `SESSION_NOT_FOUND`, `ALREA
 | POST | `/api/sessions/[id]/confirm` | `{ byStudentId }` | `{ session, creditsMoved: boolean }` |
 | GET | `/api/sessions` | `?studentId=` | `{ sessions }` |
 | GET | `/api/orgs` | `?skill=` | `{ orgs }` |
+| GET | `/api/me` | (login cookie) | `{ student }` the logged-in student |
+| POST | `/api/auth/signup` | `{ email, password, name, program }` | `{ student }` (creates login + student row) |
 
 **Match score (simple):** teach↔want overlap = 3 points each, shared interest = 1, same program = 1.
 
@@ -114,7 +118,7 @@ Codes: `OK`, `STUDENT_NOT_FOUND`, `SKILL_NOT_FOUND`, `SESSION_NOT_FOUND`, `ALREA
 
 | Screen | Device | Must show |
 |---|---|---|
-| **Profile picker** | Both | "I am:" dropdown of seeded students |
+| **Log in / Sign up** | Both | Email + password, labelled fields, clear errors. Top bar shows who is signed in + Log out |
 | **Tap / Connect** | Phone first | "Start scanning" button, manual code field, result with both profiles + match summary |
 | **My profile** | Both | My info, credits balance, my teach/want skills, add skill |
 | **Matches** | Both | Ranked matches with *why* they match ("They teach Figma, which you want") |
@@ -134,10 +138,10 @@ Loading, empty, error, success. Tap results: **matched**, **no overlap yet**, **
 
 ## 8. Demo script (LOCKED)
 
-1. Pick profile "Ana" → show her teach/want skills and 3 credits.
+1. Log in as Ana (`ana@peerlink.demo`) → show her teach/want skills and 3 credits.
 2. Tap Ana's ID with Ben's on the phone → **"You matched! Ben teaches Figma, which you want to learn. You teach Python, which he wants."**
 3. Ana requests a Figma session with Ben.
-4. Ben confirms → status shows "waiting for Ana". Credits unchanged.
+4. Ben confirms from his own login (second device, or log out/in) → status shows "waiting for Ana". Credits unchanged.
 5. Ana confirms → session completed → Ben 4 credits, Ana 2 credits.
 6. (If built) Directory search and org discovery.
 
@@ -150,6 +154,7 @@ Loading, empty, error, success. Tap results: **matched**, **no overlap yet**, **
 - Matching is transparent and rule-based, every match shows its reason.
 - Two-sided confirmation prevents credit farming.
 - NFC code is an identifier, not a password; prototype uses demo data only.
+- Passwords are handled by Supabase Auth (hashed there); PeerLink's tables never store them. Nobody can act as another student.
 
 ---
 

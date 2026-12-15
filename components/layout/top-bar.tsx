@@ -3,22 +3,27 @@
 /**
  * components/layout/top-bar.tsx — sticky header.
  * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
- * Shows the PeerLink wordmark and the "I am:" profile switcher (no real login, CLAUDE.md Section 3 rule 5).
+ * Shows the PeerLink wordmark and who you are:
+ *   login mode → your name, credits and a Log out button (CLAUDE.md Section 3 rule 5)
+ *   demo mode  → the "I am:" profile switcher (offline mock demo, no accounts)
  */
 import { ChevronDown } from "lucide-react";
 import type { Student } from "@/lib/api";
 import { PeerLinkEmblem } from "@/components/shared/graphics";
+import { LogoutButton } from "@/components/layout/logout-button";
 
 export function TopBar({
   students,
   currentId,
   onChange,
   live,
+  loginMode = false,
 }: {
   students: Student[];
   currentId: string;
   onChange: (id: string) => void;
   live?: boolean; // false → show the "Demo data" tag so nobody mistakes mock data for real
+  loginMode?: boolean; // true → show the logged-in student + Log out instead of the dropdown
 }) {
   const me = students.find((s) => s.id === currentId);
 
@@ -43,27 +48,38 @@ export function TopBar({
               Demo data
             </span>
           )}
-          <label htmlFor="i-am" className="text-sm font-semibold text-muted">
-            I am:
-          </label>
-          <div className="relative">
-            {/* text-base (16px) so iOS Safari never zooms into the field */}
-            <select
-              id="i-am"
-              value={currentId}
-              onChange={(e) => onChange(e.target.value)}
-              disabled={students.length === 0}
-              className="min-h-11 appearance-none rounded-xl border border-field bg-card py-2 pl-3 pr-9 text-base font-semibold"
-            >
-              {students.length === 0 && <option>Loading…</option>}
-              {students.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name.split(" ")[0]} · {s.credits} cr
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-          </div>
+          {loginMode ? (
+            me && (
+              <span className="text-sm font-semibold text-ink">
+                <span className="text-muted">Signed in as </span>
+                {me.name}
+              </span>
+            )
+          ) : (
+            <>
+              <label htmlFor="i-am" className="text-sm font-semibold text-muted">
+                I am:
+              </label>
+              <div className="relative">
+                {/* text-base (16px) so iOS Safari never zooms into the field */}
+                <select
+                  id="i-am"
+                  value={currentId}
+                  onChange={(e) => onChange(e.target.value)}
+                  disabled={students.length === 0}
+                  className="min-h-11 appearance-none rounded-xl border border-field bg-card py-2 pl-3 pr-9 text-base font-semibold"
+                >
+                  {students.length === 0 && <option>Loading…</option>}
+                  {students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name.split(" ")[0]} · {s.credits} cr
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+              </div>
+            </>
+          )}
           {/* Announces profile switches to screen readers */}
           <p className="sr-only" aria-live="polite">
             {me ? `Now viewing as ${me.name}, ${me.credits} credits` : ""}
@@ -73,6 +89,7 @@ export function TopBar({
               {me.credits} Credits
             </span>
           )}
+          {loginMode && <LogoutButton />}
         </div>
       </div>
     </header>

@@ -416,6 +416,18 @@ export async function getOrgs(params: { skill?: string } = {}) {
   return ok<{ orgs: Org[] }>({ orgs });
 }
 
+/**
+ * GET /api/me — the logged-in student (Supabase Auth, CLAUDE.md Section 3 rule 5).
+ * Only used when NEXT_PUBLIC_REQUIRE_LOGIN=true; the offline mock has no logins.
+ */
+export async function getMe() {
+  if (await isLive()) return callLive<{ student: Student }>("/api/me", (d) => ({ student: cleanStudent(d.student) }));
+  return fail<{ student: Student }>("BAD_REQUEST", "Logging in needs the live database.");
+}
+
+/** true when students must log in (NEXT_PUBLIC_REQUIRE_LOGIN=true); false = "I am:" dropdown demo. */
+export const LOGIN_REQUIRED = process.env.NEXT_PUBLIC_REQUIRE_LOGIN === "true";
+
 /* ================================================================== */
 /* Front-end only helpers (not endpoints)                             */
 /* ================================================================== */
