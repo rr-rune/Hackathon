@@ -19,7 +19,7 @@ import { useToast } from "@/components/motion/toast";
 export function OrgProgram({ org }: { org: Org }) {
   const { me, myId } = useApp();
   const { ledger, join, confirm, redeem } = useOrgLedger(myId);
-  const { workshops, rewards } = programFor(org.short_name, org.name);
+  const { workshops, rewards } = programFor(org);
   const { show } = useToast();
   const balance = me?.credits ?? 0;
   const orgName = org.short_name || org.name;

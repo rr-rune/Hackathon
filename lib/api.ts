@@ -441,9 +441,15 @@ export async function getSessions(params: { studentId?: string } = {}) {
 
 /** GET /api/orgs?skill= */
 export async function getOrgs(params: { skill?: string } = {}) {
-  if (await isLive()) return call<{ orgs: Org[] }>(`/api/orgs${qs(params)}`);
-  await delay();
   const skill = params.skill?.trim();
+  if (await isLive()) {
+    const res = await call<{ orgs: Org[] }>(`/api/orgs${qs(params)}`);
+    // Demo safety (Dec 15): if the live database has no org rows yet, show the three
+    // School of Computing orgs from the built-in list so the org-credits demo still works.
+    if (res.ok && (res.data?.orgs.length ?? 0) === 0 && !skill) return ok<{ orgs: Org[] }>({ orgs: db.orgs });
+    return res;
+  }
+  await delay();
   const orgs = skill ? db.orgs.filter((o) => o.recruiting_skills.some((r) => same(r, skill))) : db.orgs;
   return ok<{ orgs: Org[] }>({ orgs });
 }

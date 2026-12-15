@@ -43,8 +43,23 @@ export const ORG_PROGRAMS: Record<string, { workshops: Workshop[]; rewards: Rewa
   },
 };
 
-export const programFor = (shortName?: string | null, name?: string) =>
-  ORG_PROGRAMS[shortName ?? ""] ?? ORG_PROGRAMS[name ?? ""] ?? { workshops: [], rewards: [] };
+/**
+ * Which of our three orgs this is ("LOOP" | "CSC-SOC" | "CG"), matched loosely on the
+ * short name OR the full name, so it works whatever the live database rows look like.
+ */
+export function orgKey(org: { short_name?: string | null; name: string }): "LOOP" | "CSC-SOC" | "CG" | null {
+  const text = `${org.short_name ?? ""} ${org.name}`.toLowerCase();
+  if (/\bloop\b|outstanding programmers/.test(text)) return "LOOP";
+  if (/csc|council/.test(text)) return "CSC-SOC";
+  if (/code ?geeks|\bcg\b/.test(text)) return "CG";
+  return null;
+}
+
+/** Logo files in public/orgs/, used when the database row has no logo_url. */
+export const ORG_LOGOS: Record<string, string> = { LOOP: "/orgs/loop.png", "CSC-SOC": "/orgs/csc-soc.png", CG: "/orgs/code-geeks.png" };
+
+export const programFor = (org: { short_name?: string | null; name: string }) =>
+  ORG_PROGRAMS[orgKey(org) ?? ""] ?? { workshops: [], rewards: [] };
 
 const ALL_WORKSHOPS = Object.values(ORG_PROGRAMS).flatMap((p) => p.workshops);
 const ALL_REWARDS = Object.values(ORG_PROGRAMS).flatMap((p) => p.rewards);
