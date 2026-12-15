@@ -51,7 +51,7 @@ export function CalendarPanel({
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
 
   return (
-    <section aria-labelledby="calendar-title" className="rounded-2xl border border-line bg-card p-5">
+    <section aria-labelledby="calendar-title" className="bento rounded-3xl border border-line bg-card p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 id="calendar-title" className="text-lg font-bold">
           {label}

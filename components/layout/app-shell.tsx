@@ -13,7 +13,7 @@
  *   demo mode  (NEXT_PUBLIC_REQUIRE_LOGIN=false) → the "I am:" dropdown, saved in localStorage
  */
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { getMe, isLive, LOGIN_REQUIRED, type Student } from "@/lib/api";
 import { useAsync } from "@/hooks/use-async";
 import { AppContext } from "@/hooks/use-app";
@@ -22,6 +22,7 @@ import { useDirectory } from "@/hooks/use-directory";
 import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
 import { ToastProvider } from "@/components/motion/toast";
 import { readDemoSession } from "@/lib/demo-session";
+import { useSpotlight } from "@/components/motion/spotlight";
 import { AppNav, navKeyFor } from "./app-nav";
 import { TopBar } from "./top-bar";
 
@@ -62,6 +63,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     : people.find((p) => p.id === studentId) ?? people.find((p) => p.name.toLowerCase().startsWith("ana")) ?? people[0];
   const myId = me?.id ?? loggedInId ?? studentId;
 
+  // Motion: the cursor-following light on .bento cards, and a short cross-fade + glide
+  // of the content whenever the page changes (skipped with "reduce motion").
+  useSpotlight();
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    mainRef.current?.animate(
+      [
+        { opacity: 0, transform: "translateY(10px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+  }, [pathname]);
+
 
   return (
     <AppContext.Provider value={{ people, me, myId, setStudentId, refresh, version, live }}>
@@ -81,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <TopBar students={people} currentId={myId} onChange={setStudentId} live={live} loginMode={LOGIN_REQUIRED} />
 
           <div className="mx-auto max-w-[1440px] px-4 pb-36 pt-5 lg:px-8 lg:pb-12 lg:pt-7">
-          <main id="main" tabIndex={-1} className="min-w-0 focus:outline-none">
+          <main ref={mainRef} id="main" tabIndex={-1} className="min-w-0 focus:outline-none">
             {(directory.status === "loading" || login.status === "loading" || login.refreshing || (!me && directory.refreshing)) && (
               <SkeletonCards count={3} label="Loading PeerLink" />
             )}

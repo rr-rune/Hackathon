@@ -135,7 +135,7 @@ h2 {
   }
 }
 .press {
-  transition: background-color 150ms ease, filter 150ms ease;
+  transition: background-color 150ms ease, filter 150ms ease, transform 150ms ease;
 }
 
 /* Visible keyboard focus everywhere (WCAG 2.4.7 + 1.4.11):

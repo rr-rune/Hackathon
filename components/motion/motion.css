@@ -417,3 +417,167 @@ html[data-intro="play"] body {
     transform: rotate(-6deg);
   }
 }
+
+/* ======================================================================
+ * Dashboard motion (redesign/ui-overhaul, Dec 15)
+ * Everything below is turned off by the reduced-motion rule in globals.css
+ * (and the hover transforms by the media query at the end of this block).
+ * ====================================================================== */
+
+/* Staggered entrance: give each child style={{ "--i": n }} for its place in line. */
+.rise {
+  animation: rise 520ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* Sidebar + top bar settle in at once. */
+.settle {
+  animation: settle 360ms var(--ease-out) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Dropdowns: scale + fade out of the corner of their trigger. */
+.pop-in {
+  transform-origin: top right;
+  animation: pop-in 200ms var(--ease-out) both;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-4px);
+  }
+}
+
+/* Mobile drawer slides in from the left. */
+.drawer-in {
+  animation: drawer-in 280ms var(--ease-out) both;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.fade-in {
+  animation: settle 200ms ease-out both;
+}
+
+/* Bento card: lifts, its border warms, its shadow grows, and a soft light follows
+   the pointer (--mx/--my are set by useSpotlight in components/motion/spotlight.ts). */
+.bento {
+  position: relative;
+  isolation: isolate;
+  transition:
+    transform 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out),
+    border-color 200ms ease;
+}
+.bento::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 250ms ease;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(204 152 49 / 0.14), transparent 45%);
+}
+@media (hover: hover) {
+  .bento:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+    border-color: rgb(122 18 43 / 0.22);
+  }
+  .bento:hover::before {
+    opacity: 1;
+  }
+  /* Corner ↗ nudges up and to the right */
+  .bento:hover .corner-arrow {
+    transform: translate(2px, -2px);
+    background: var(--color-maroon);
+    color: #fff;
+  }
+  /* Bell rings once */
+  .bell-btn:hover .bell-icon {
+    animation: bell-tilt 600ms var(--ease-out);
+  }
+  /* Sidebar icons brighten and grow a touch */
+  .side-link:hover .side-icon {
+    transform: scale(1.1);
+  }
+}
+.bento:active {
+  transform: translateY(-1px) scale(0.995);
+}
+.corner-arrow {
+  transition:
+    transform 260ms var(--ease-out),
+    background-color 200ms ease,
+    color 200ms ease;
+}
+.side-icon {
+  transition: transform 200ms var(--ease-out);
+}
+@keyframes bell-tilt {
+  20% {
+    transform: rotate(14deg);
+  }
+  45% {
+    transform: rotate(-10deg);
+  }
+  70% {
+    transform: rotate(5deg);
+  }
+}
+
+/* Sliding active pill behind the sidebar links */
+.nav-indicator {
+  transition:
+    transform 340ms var(--ease-spring),
+    opacity 200ms ease;
+}
+
+/* Tactile press on every button and pill */
+.press:active,
+.tap:active {
+  transform: scale(0.97);
+}
+.tap {
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+/* Thin progress bar that fills on load */
+.bar-fill {
+  transform-origin: left;
+  animation: bar-fill 900ms var(--ease-out) 200ms both;
+}
+@keyframes bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento:hover,
+  .bento:active,
+  .press:active,
+  .tap:active,
+  .bento:hover .corner-arrow,
+  .side-link:hover .side-icon {
+    transform: none;
+  }
+}

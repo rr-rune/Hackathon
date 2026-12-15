@@ -68,7 +68,7 @@ export function SessionsPanel({
   const dayLabel = day ? new Date(`${day}T00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric" }) : "";
 
   return (
-    <section aria-labelledby="sessions-title" className="rounded-2xl border border-line bg-card p-5">
+    <section aria-labelledby="sessions-title" className="bento rounded-3xl border border-line bg-card p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 id="sessions-title" className="text-lg font-bold">
           Sessions{day && <span className="font-normal text-muted"> · {dayLabel}</span>}

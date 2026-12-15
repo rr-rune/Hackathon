@@ -27,7 +27,7 @@ export function OrgsPanel({
   const shown = [...orgs].sort((a, b) => fits(b).length - fits(a).length).slice(0, SHOW);
 
   return (
-    <section aria-labelledby="orgs-title" className="rounded-2xl border border-line bg-card p-5">
+    <section aria-labelledby="orgs-title" className="bento rounded-3xl border border-line bg-card p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 id="orgs-title" className="text-lg font-bold">
           Organizations

@@ -43,9 +43,9 @@ export function LogoutButton({ variant = "button" }: { variant?: "button" | "nav
         type="button"
         onClick={handleLogout}
         disabled={busy}
-        className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-transparent px-3 text-left text-[15px] font-semibold text-muted transition-colors hover:text-ink disabled:opacity-60"
+        className="side-link flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-semibold text-muted transition-colors hover:bg-canvas hover:text-ink disabled:opacity-60"
       >
-        <LogOut className="size-5" aria-hidden="true" />
+        <LogOut className="side-icon size-5" aria-hidden="true" />
         {busy ? "Logging out…" : "Log out"}
       </button>
     );
