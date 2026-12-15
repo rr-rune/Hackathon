@@ -7,7 +7,7 @@
  * Three zones, all vertically centred:
  *   left   → greeting ("Good afternoon, Ana"); on phones the menu button + wordmark
  *   centre → pill search (press "/" to jump into it); opens the Directory with results
- *   right  → credits pill · "needs you" bell · profile menu, divided by thin lines
+ *   right  → credits pill · "needs you" bell · light/dark switch · profile menu, divided by thin lines
  *
  *   login mode → profile menu with My Profile + Log out (CLAUDE.md Section 3 rule 5)
  *   demo mode  → the "I am:" profile switcher (offline mock demo, no accounts)
@@ -15,7 +15,7 @@
  * The bell is NOT a notification system (notifications are out of scope, CLAUDE.md
  * Section 2). It only lists sessions that are already waiting for your confirmation.
  */
-import { Bell, ChevronDown, Coins, Menu, Search, UserRound } from "lucide-react";
+import { Bell, ChevronDown, Coins, Menu, Moon, Search, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -31,6 +31,7 @@ import { needsMe } from "@/components/sessions/session-slip";
 import { firstName } from "@/components/home/match-reason";
 import { MobileDrawer } from "./app-nav";
 import { Dropdown } from "./dropdown";
+import { useTheme } from "./theme";
 
 /** "Good morning" / "Good afternoon" / "Good evening" from the device clock. */
 function greeting(hour: number) {
@@ -58,6 +59,7 @@ export function TopBar({
   const { version } = useApp();
   const [query, setQuery] = useState("");
   const [drawer, setDrawer] = useState(false);
+  const { theme, toggle } = useTheme();
   const search = useRef<HTMLInputElement>(null);
   const me = students.find((s) => s.id === currentId);
 
@@ -137,7 +139,7 @@ export function TopBar({
           {live === false && (
             <span
               title="Showing built-in demo data. Add the Supabase keys to .env.local for live data."
-              className="hidden rounded-md border border-dashed border-field px-2 py-1 font-mono text-[12px] font-bold uppercase tracking-[0.08em] text-muted xl:inline-flex"
+              className="hidden rounded-md border border-dashed border-field px-2 py-1 font-mono text-[12px] font-bold uppercase tracking-[0.08em] text-muted 2xl:inline-flex"
             >
               Demo data
             </span>
@@ -223,6 +225,17 @@ export function TopBar({
               )}
             </Dropdown>
           )}
+
+          {/* Light / dark switch */}
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-pressed={theme === "dark"}
+            className={iconBtn}
+          >
+            {theme === "dark" ? <Sun className="size-5" aria-hidden="true" /> : <Moon className="size-5" aria-hidden="true" />}
+          </button>
 
           {loginMode ? (
             me && (

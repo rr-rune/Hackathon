@@ -93,7 +93,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* key: a new login gets a fresh nav (its Log out button not stuck on "Logging out…") */}
         <AppNav key={myId} active={navKeyFor(pathname)} loginMode={LOGIN_REQUIRED} />
 
-        <div className="min-w-0 lg:pl-60">
+        {/* overflow-x-clip: nothing can make the page scroll sideways (clip keeps the top bar sticky) */}
+        <div className="relative min-w-0 overflow-x-clip lg:pl-60">
           <TopBar students={people} currentId={myId} onChange={setStudentId} live={live} loginMode={LOGIN_REQUIRED} />
 
           <div className="mx-auto max-w-[1440px] px-4 pb-36 pt-5 lg:px-8 lg:pb-12 lg:pt-7">

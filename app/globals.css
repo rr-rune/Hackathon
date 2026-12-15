@@ -7,6 +7,10 @@
 /* Motion system: keyframes + helper classes for components/motion/ */
 @import "../components/motion/motion.css";
 
+/* Dark mode is a class on <html> ("dark"), set before first paint by themeScript
+   (components/layout/theme.ts). `dark:` utilities follow that class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* Canvas & cards */
   --color-canvas: #f9f6f7; /* soft warm off-white */
@@ -41,15 +45,71 @@
   --color-want-fg: #1e3a8a;
   --color-amber-chip: #fef3c7;
 
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-graduate), ui-serif, Georgia, serif;
-  --font-mono: var(--font-courier), ui-monospace, monospace;
-  --font-hand: var(--font-kalam), cursive;
+  --font-sans: var(--font-public), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-hand: var(--font-serif), ui-serif, Georgia, serif; /* "Perfect swap!" note: serif italic now */
 
   /* Tactile depth: a hairline + a soft maroon-tinted drop, so cards sit ON the canvas */
   --shadow-card: 0 0 0 0.5px rgb(29 29 31 / 0.04), 0 1px 2px rgb(29 29 31 / 0.04), 0 12px 28px -18px rgb(92 10 30 / 0.18);
   --shadow-lift: 0 0 0 0.5px rgb(29 29 31 / 0.05), 0 2px 4px rgb(29 29 31 / 0.04), 0 22px 44px -22px rgb(92 10 30 / 0.3);
   --shadow-pass: 0 1px 0 0 #5c0a1e, 0 30px 60px -28px rgb(92 10 30 / 0.55);
+}
+
+/* ---------- Dark theme: the same token names, re-valued ----------
+   Every surface, border, text colour and shadow is a token, so components adapt
+   without any per-component dark styles. Contrast checked: ink 15:1, muted 7.7:1 on card. */
+html.dark {
+  color-scheme: dark;
+  --color-canvas: #131114;
+  --color-card: #1c191d;
+  --color-line: #2f2a30;
+  --color-field: #7a7277;
+  --color-ink: #f3eff1;
+  --color-muted: #b3aaae;
+  /* Maroon as a FILL (buttons, active nav): white text on it = 5.8:1 */
+  --color-maroon: #b8324f;
+  --color-maroon-600: #c94763;
+  --color-maroon-900: #5c0a1e;
+  --color-maroon-50: #33161e;
+  --color-gold-50: #2b2312;
+  --color-gold-200: #fde68a;
+  --color-gold-800: #e9c675;
+  --color-teach-bg: #10291f;
+  --color-teach-fg: #7ce0b4;
+  --color-want-bg: #142038;
+  --color-want-fg: #9cc3fb;
+  --color-amber-chip: #3a2e10;
+  --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -18px rgb(0 0 0 / 0.7);
+  --shadow-lift: 0 0 0 0.5px rgb(255 255 255 / 0.06), 0 2px 4px rgb(0 0 0 / 0.4), 0 22px 44px -22px rgb(0 0 0 / 0.8);
+}
+/* Maroon as TEXT on dark surfaces needs a lighter rose to stay readable (7:1 on card). */
+html.dark .text-maroon,
+html.dark .hover\:text-maroon:hover {
+  color: #f08ca2;
+}
+/* Gold is always a background with dark text, in both themes. */
+html.dark .bg-gold {
+  color: #1d1d1f;
+}
+html.dark .glass {
+  background: rgb(28 25 29 / 0.86);
+  border-color: rgb(255 255 255 / 0.08);
+}
+html.dark .glass-canvas {
+  background: rgb(19 17 20 / 0.86);
+}
+html.dark ::placeholder {
+  color: #958c91;
+}
+/* Smooth colour change when the theme flips (only while .theme-anim is on <html>). */
+html.theme-anim,
+html.theme-anim * {
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease,
+    color 300ms ease,
+    fill 300ms ease !important;
 }
 
 html {
@@ -96,10 +156,15 @@ h2 {
   text-wrap: balance;
 }
 
-/* Graduate ships one weight. Never fake-bold it (fake bold smears the slab serifs). */
+/* Type hierarchy (Dec 15): serif headings and numbers at 600, tight tracking;
+   sans body at 400/600; mono labels small, uppercase, spaced (set where used). */
 .font-display {
-  font-synthesis: none;
-  letter-spacing: 0.01em;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  font-optical-sizing: auto;
+}
+.font-hand {
+  font-style: italic;
 }
 
 /* Yellow-pad note: the ruled "intermediate pad" every Filipino student writes on.

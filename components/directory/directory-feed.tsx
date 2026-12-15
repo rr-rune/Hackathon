@@ -137,7 +137,7 @@ export function DirectoryFeed({
       )}
 
       {/* Filters */}
-      <div className="grid gap-3 rounded-2xl border border-line bg-card p-4">
+      <div className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl border border-line bg-card p-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
           <div className="relative">
             <label htmlFor="dir-search" className="sr-only">
