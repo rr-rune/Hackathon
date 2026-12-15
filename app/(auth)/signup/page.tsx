@@ -5,31 +5,40 @@
  *   1. If this deploy has Supabase set up and you gave a real email + a 6+ character password,
  *      POST /api/auth/signup makes the login AND the linked student row (3 credits, a short
  *      tap code), then we log the browser in.
- *   2. If that isn't possible or fails, you're logged in with the prototype fallback cookie
- *      as a new profile with your name and 3 credits (components/auth/log-in.ts).
+ *   2. Errors (email already used, weak password…) are shown as they are. Only when the
+ *      prototype fallback is on (no Supabase keys, or NEXT_PUBLIC_DEMO_LOGIN=true) does a
+ *      failed sign-up log you in as a new demo profile instead (components/auth/log-in.ts).
  * We only ask for what the app needs (Data Privacy Act spirit, CLAUDE.md Section 12).
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/shared/button";
 import { AuthCard, Field, FormError } from "@/components/auth/auth-card";
-import { logIn, looksLikeEmail, SUPABASE_READY, supabaseLogIn } from "@/components/auth/log-in";
+import { DEMO_LOGIN, logIn, looksLikeEmail, SUPABASE_READY, supabaseLogIn } from "@/components/auth/log-in";
 
-/** Real Supabase sign-up. true = account made and logged in. Never throws. */
-async function supabaseSignUp(form: { name: string; program: string; email: string; password: string }) {
-  if (!SUPABASE_READY || !looksLikeEmail(form.email) || form.password.length < 6 || !form.name.trim() || !form.program.trim())
-    return false;
+/** Real Supabase sign-up: makes the account + student row, then logs in. Returns null or a sentence. */
+async function supabaseSignUp(form: { name: string; program: string; email: string; password: string }): Promise<string | null> {
   try {
     const res = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify({ ...form, email: form.email.trim(), name: form.name.trim(), program: form.program.trim() }),
     });
     const json = await res.json();
-    return json.ok === true && (await supabaseLogIn(form.email, form.password));
+    if (json.ok !== true) return json.message || "We couldn't create your account. Try again.";
+    return await supabaseLogIn(form.email, form.password);
   } catch {
-    return false; // server unreachable
+    return "Can't reach the server. Check your connection and try again.";
   }
+}
+
+/** What's missing from the form, in one sentence, or null. */
+function formProblem(form: { name: string; program: string; email: string; password: string }): string | null {
+  if (!form.name.trim() || !form.program.trim() || !form.email.trim() || !form.password)
+    return "Fill in your name, program, email and a password.";
+  if (!looksLikeEmail(form.email)) return "Type a real email, like you@hau.edu.ph.";
+  if (form.password.length < 6) return "Use a password with at least 6 characters.";
+  return null;
 }
 
 export default function SignupPage() {
@@ -43,14 +52,22 @@ export default function SignupPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.email.trim() || !form.password) {
-      setError("Type your email or name, and a password.");
+    const problem = DEMO_LOGIN
+      ? !form.email.trim() || !form.password
+        ? "Type your email or name, and a password."
+        : null
+      : formProblem(form);
+    if (problem) {
+      setError(problem);
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      if (!(await supabaseSignUp(form))) {
+      // Real account first (when Supabase is set up and the form is complete).
+      const failed = SUPABASE_READY && !formProblem(form) ? await supabaseSignUp(form) : "skip";
+      if (failed) {
+        if (!DEMO_LOGIN) throw new Error(failed);
         await logIn(form.email, form.password, { name: form.name, program: form.program });
       }
       setForm({ name: "", program: "", email: "", password: "" }); // clean form if you come back
@@ -73,9 +90,10 @@ export default function SignupPage() {
         <Field label="Full name" id="name" autoComplete="name" value={form.name} onChange={update("name")} />
         <Field label="Program" id="program" placeholder="e.g. BS Computer Science" value={form.program} onChange={update("program")} />
         <Field
-          label="Email or username"
+          label={DEMO_LOGIN ? "Email or username" : "Email"}
           id="email"
-          type="text"
+          type={DEMO_LOGIN ? "text" : "email"}
+          inputMode="email"
           autoComplete="email"
           autoCapitalize="none"
           spellCheck={false}
@@ -88,6 +106,7 @@ export default function SignupPage() {
           id="password"
           type="password"
           autoComplete="new-password"
+          placeholder="At least 6 characters"
           required
           value={form.password}
           onChange={update("password")}

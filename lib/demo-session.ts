@@ -21,8 +21,19 @@ import { students as seededStudents } from "./mock-data";
 
 export const DEMO_COOKIE = "peerlink_demo_session";
 
-/** The fallback is on unless NEXT_PUBLIC_DEMO_LOGIN=false (then only Supabase logins work). */
-export const demoLoginOn = () => process.env.NEXT_PUBLIC_DEMO_LOGIN !== "false";
+/**
+ * Is the "any name logs you in" fallback on?
+ *   NEXT_PUBLIC_DEMO_LOGIN=true  → always on
+ *   NEXT_PUBLIC_DEMO_LOGIN=false → always off
+ *   not set → off when Supabase is configured (real accounts only), on when it isn't
+ *             (an offline laptop with no keys can still run the demo).
+ */
+export const demoLoginOn = () => {
+  const flag = process.env.NEXT_PUBLIC_DEMO_LOGIN;
+  if (flag === "true") return true;
+  if (flag === "false") return false;
+  return !(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+};
 const STORAGE_KEY = "peerlink:demo-session";
 const WEEK = 60 * 60 * 24 * 7;
 
