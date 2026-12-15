@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db/server";
 import { ApiError, handleError, success } from "@/lib/db/respond";
 import { readJson } from "@/lib/db/validate";
 import { currentStudentId } from "@/lib/db/auth";
-import { cleanCardUid, isMissingColumn } from "@/lib/db/card";
+import { cardUidForms, cleanCardUid, isMissingColumn } from "@/lib/db/card";
 
 // /api/me/card — link the logged-in student's school ID card (its NFC serial number).
 // OWNER: Back end · added for the "link your ID first" flow (Dang, Dec 15).
@@ -40,14 +40,15 @@ export async function POST(request: Request) {
     const id = await me();
     const body = await readJson(request);
     const uid = cleanCardUid(body.cardUid);
-    if (!uid) throw new ApiError("BAD_REQUEST", "That didn't look like an ID card. Hold your own ID to the phone and try again.");
+    if (!uid) throw new ApiError("BAD_REQUEST", "That doesn't look like a serial number. Copy it from NFC Tools' Read tab, like 04:85:C8:5A:40:2B:80.");
 
     const db = getDb();
     // One card, one student: refuse a card someone else already linked.
     const { data: owner, error: findError } = await db
       .from("students")
       .select("id, name")
-      .eq("card_uid", uid)
+      .in("card_uid", cardUidForms(uid))
+      .limit(1)
       .maybeSingle();
     if (isMissingColumn(findError)) throw notReady();
     if (findError) throw findError;

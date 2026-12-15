@@ -19,6 +19,7 @@
  */
 
 import * as db from "./mock-data";
+import { normalizeCode, parseNfcPayload } from "./nfc";
 import { readDemoSession } from "./demo-session";
 
 /* ================================================================== */
@@ -282,14 +283,25 @@ export async function getStudentById(id: string) {
 
 /** GET /api/students/by-code/[code] — used right after an NFC tap or manual code entry. */
 export async function getStudentByCode(code: string) {
+  // A pasted NFC Tools link or serial becomes a plain code/serial first (lib/nfc.ts).
+  const tap = parseNfcPayload(code);
+  if (!tap) return fail<{ student: Student }>("STUDENT_NOT_FOUND", "That code doesn't belong to any student yet.");
   if (await isLive())
-    return callLive<{ student: Student }>(`/api/students/by-code/${encodeURIComponent(code.trim())}`, (d) => ({
+    return callLive<{ student: Student }>(`/api/students/by-code/${encodeURIComponent(tap.value)}`, (d) => ({
       student: cleanStudent(d.student),
     }));
   await delay(400);
-  const linkedId = mockCardLinks()[code.trim().toUpperCase()]; // a tapped school ID someone linked
-  const student = db.students.find((s) => same(s.nfc_code, code) || s.id === linkedId);
-  if (!student) return fail<{ student: Student }>("STUDENT_NOT_FOUND", "That code doesn't belong to any student yet.");
+  const linkedId = tap.kind === "uid" ? mockCardLinks()[tap.normalized] : undefined; // a school ID someone linked
+  const student =
+    db.students.find((s) => same(s.nfc_code, tap.value) || s.id === linkedId) ??
+    db.students.find((s) => normalizeCode(s.nfc_code) === tap.normalized); // "ben2402" → BEN-2402
+  if (!student)
+    return fail<{ student: Student }>(
+      "STUDENT_NOT_FOUND",
+      tap.kind === "uid"
+        ? "That ID isn't linked to anyone yet. Its owner can link it on My Profile."
+        : "That code doesn't belong to any student yet.",
+    );
   return ok({ student });
 }
 
@@ -491,7 +503,10 @@ export async function linkCard(cardUid: string) {
   await delay();
   const me = mockLoggedInStudent();
   if (!me) return fail<{ linked: boolean }>("BAD_REQUEST", "Please log in first.");
-  const uid = cardUid.trim().toUpperCase();
+  const tap = parseNfcPayload(cardUid);
+  if (tap?.kind !== "uid")
+    return fail<{ linked: boolean }>("BAD_REQUEST", "That doesn't look like a serial number. Copy it from NFC Tools' Read tab, like 04:85:C8:5A:40:2B:80.");
+  const uid = tap.normalized;
   const links = mockCardLinks();
   const owner = links[uid] && links[uid] !== me.id ? findStudent(links[uid]) : undefined;
   if (owner) return fail<{ linked: boolean }>("BAD_REQUEST", `That ID is already linked to ${owner.name.split(" ")[0]}. Scan your own ID.`);
