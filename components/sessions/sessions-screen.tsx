@@ -19,6 +19,7 @@ import { useApp } from "@/hooks/use-app";
 import { useAsync } from "@/hooks/use-async";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
+import { FeedbackNote } from "@/components/motion/feedback-note";
 import { MeetupSpots } from "./meetup-spots";
 import { SessionSlip, isOpen, needsMe, newestFirst } from "./session-slip";
 
@@ -50,8 +51,8 @@ export function SessionsScreen() {
         />
 
         {notice && (
-          <p role="status" className={`rounded-xl p-3 text-[15px] ${notice.ok ? "bg-teach-bg text-teach-fg" : "bg-maroon-50 text-maroon"}`}>
-            {notice.text}
+          <p role="status">
+            <FeedbackNote ok={notice.ok} text={notice.text} className="text-[15px]" />
           </p>
         )}
 
@@ -75,7 +76,7 @@ export function SessionsScreen() {
                 <h2 id={`pile-${pile.id}`} className="mb-2 font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-muted">
                   {pile.title} · {pile.items.length}
                 </h2>
-                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                <div className="reveal-in grid grid-cols-1 gap-3 xl:grid-cols-2">
                   {pile.items.map((s) => (
                     <SessionSlip key={s.id} session={s} me={me} people={people} onConfirmed={onConfirmed} />
                   ))}

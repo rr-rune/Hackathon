@@ -46,8 +46,8 @@ export function DirectoryTeaser({
         id="dir-teaser-title"
         title="Browse directory"
         action={
-          <Link href="/directory" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-maroon underline underline-offset-4">
-            Open <ArrowRight className="size-4" aria-hidden="true" />
+          <Link href="/directory" className="link-more inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-maroon">
+            Open <ArrowRight className="link-more-arrow size-4" aria-hidden="true" />
           </Link>
         }
       />

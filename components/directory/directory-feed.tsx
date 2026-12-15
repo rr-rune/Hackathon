@@ -11,6 +11,7 @@
  *   - Skill chips (built from every skill on PeerLink, Title Case, with how many people list it)
  * A results line says how many classmates are shown, with "Clear filters".
  */
+import { ClearableInput } from "@/components/motion/clearable-input";
 import { Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Match } from "@/lib/api";
@@ -142,10 +143,12 @@ export function DirectoryFeed({
             <label htmlFor="dir-search" className="sr-only">
               Search by name, program or skill
             </label>
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <input
+            <Search className="pointer-events-none absolute z-10 left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
+            <ClearableInput
               id="dir-search"
               type="search"
+              onClear={() => setQuery("")}
+              clearLabel="Clear search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search name, program or skill"

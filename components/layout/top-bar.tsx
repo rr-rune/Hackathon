@@ -10,6 +10,7 @@
 import { ChevronDown } from "lucide-react";
 import type { Student } from "@/lib/api";
 import { PeerLinkEmblem } from "@/components/shared/graphics";
+import { CountUp } from "@/components/motion/count-up";
 import { LogoutButton } from "@/components/layout/logout-button";
 
 export function TopBar({
@@ -86,7 +87,7 @@ export function TopBar({
           </p>
           {me && (
             <span className="tabular hidden rounded-full bg-gold px-3 py-1.5 font-display text-sm text-ink sm:inline-flex">
-              {me.credits} Credits
+              <CountUp value={me.credits} />&nbsp;Credits
             </span>
           )}
           {loginMode && <LogoutButton />}

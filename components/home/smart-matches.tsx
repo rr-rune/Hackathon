@@ -3,6 +3,7 @@
  * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  * each with its plain-English reason in a gold banner. Data: getMatches().
  */
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { Match } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
@@ -29,8 +30,8 @@ export function SmartMatches({
         id="matches-title"
         title="Your smart matches"
         action={
-          <Link href="/matches" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-maroon underline underline-offset-4">
-            All matches
+          <Link href="/matches" className="link-more inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-maroon">
+            All matches <ArrowRight className="link-more-arrow size-4" aria-hidden="true" />
           </Link>
         }
       />

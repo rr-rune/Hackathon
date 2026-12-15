@@ -10,16 +10,19 @@
  *   - a rubber stamp over the slip: "WAITING FOR ANA" until both have confirmed,
  *     then "VERIFIED & COMPLETED" (that's when credits move: teacher +1, learner −1)
  *   - one primary button, "Confirm session happened", only for whoever still has to sign
+ *   - when the second signature lands (credits move), a short confetti burst
  *
  * Also exports the small helpers the Sessions page and the homepage preview share.
  */
-import { Check } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { confirmSession, type Session } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
 import { Button } from "@/components/shared/button";
 import { ConfirmStamp } from "@/components/shared/graphics";
 import { firstName } from "@/components/home/match-reason";
+import { confettiBurst } from "@/components/motion/confetti";
+import { DrawnTick } from "@/components/motion/success-check";
+import { TextSwap } from "@/components/motion/text-swap";
 
 /** Newest first, so the slip you just requested is on top. */
 export const newestFirst = (a: Session, b: Session) => b.created_at.localeCompare(a.created_at);
@@ -37,9 +40,10 @@ const missing = (s: Session) =>
 /** Confirm and describe what happened in one sentence. */
 export async function confirmAndDescribe(s: Session, myId: string) {
   const res = await confirmSession(s.id, { byStudentId: myId });
-  if (!res.ok) return { ok: false, text: res.message };
+  if (!res.ok) return { ok: false, completed: false, text: res.message };
   return {
     ok: true,
+    completed: !!res.data?.creditsMoved,
     text: res.data?.creditsMoved
       ? `Verified. ${s.skill_name} session completed: teacher +1 credit, learner −1 credit.`
       : "Signed. Credits move once the other side confirms too.",
@@ -54,7 +58,7 @@ function SignatureBox({ role, name, signed }: { role: string; name: string; sign
         <span className="truncate text-[15px] font-semibold">{name}</span>
         {signed ? (
           <span className="mb-0.5 inline-flex shrink-0 items-center gap-1 font-mono text-[12px] font-bold text-teach-fg">
-            <Check className="size-4" aria-hidden="true" /> Signed
+            <DrawnTick className="size-4" /> Signed
           </span>
         ) : (
           <span className="mb-0.5 shrink-0 font-mono text-[12px] text-muted">Not yet</span>
@@ -76,6 +80,7 @@ export function SessionSlip({
   onConfirmed: (text: string, ok: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   const nameOf = (id: string) => (id === me.id ? "You" : firstName(people.find((p) => p.id === id)?.name ?? "Classmate"));
   const teaching = s.teacher_id === me.id;
   const waiting = missing(s);
@@ -95,6 +100,11 @@ export function SessionSlip({
     // On success keep the button disabled: the refreshed slip will hide it.
     // (Re-enabling it here would let a double tap send a second confirm.)
     if (!r.ok) setBusy(false);
+    // Milestone: both sides signed and credits moved → a short confetti burst from the button.
+    if (r.completed) {
+      const box = button.current?.getBoundingClientRect();
+      confettiBurst(box ? { x: box.left + box.width / 2, y: box.top } : undefined);
+    }
     onConfirmed(r.text, r.ok);
   };
 
@@ -120,8 +130,8 @@ export function SessionSlip({
 
       <p className="mt-2.5 text-[15px] font-semibold">{waitingLine}</p>
       {needsMe(s, me.id) && (
-        <Button className="mt-3 w-full" onClick={confirm} disabled={busy}>
-          {busy ? "Signing…" : "Confirm session happened"}
+        <Button ref={button} className="mt-3 w-full" onClick={confirm} disabled={busy}>
+          <TextSwap text={busy ? "Signing…" : "Confirm session happened"} />
         </Button>
       )}
     </article>

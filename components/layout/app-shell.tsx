@@ -19,6 +19,7 @@ import { AppContext } from "@/hooks/use-app";
 import { useCurrentStudent } from "@/hooks/use-current-student";
 import { useDirectory } from "@/hooks/use-directory";
 import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
+import { ToastProvider } from "@/components/motion/toast";
 import { AppNav, navKeyFor } from "./app-nav";
 import { TopBar } from "./top-bar";
 
@@ -54,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={{ people, me, myId, setStudentId, refresh, version, live }}>
+      <ToastProvider>
       <div id="top" className="min-h-dvh">
         <a
           href="#main"
@@ -86,6 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
+      </ToastProvider>
     </AppContext.Provider>
   );
 }
