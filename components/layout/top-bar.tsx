@@ -17,6 +17,7 @@
 import { Bell, ChevronDown, Coins, Menu, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { getSessions, type Student } from "@/lib/api";
 import { useApp } from "@/hooks/use-app";
 import { useAsync } from "@/hooks/use-async";
@@ -238,7 +239,9 @@ export function TopBar({
         </div>
       </div>
 
-      {drawer && <MobileDrawer loginMode={loginMode} onClose={() => setDrawer(false)} />}
+      {/* Portal to <body>: the header's backdrop blur would otherwise trap the fixed drawer
+          inside the header's box (it only showed at header height on phones). */}
+      {drawer && createPortal(<MobileDrawer loginMode={loginMode} onClose={() => setDrawer(false)} />, document.body)}
     </header>
   );
 }
