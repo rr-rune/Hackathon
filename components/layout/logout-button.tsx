@@ -2,7 +2,7 @@
 
 /**
  * components/layout/logout-button.tsx — ends the Supabase Auth session.
- * Shown in the top bar only in login mode (NEXT_PUBLIC_REQUIRE_LOGIN=true).
+ * Shown in the top bar in login mode (the default).
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";

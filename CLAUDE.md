@@ -51,7 +51,7 @@
 2. **Two-sided confirmation:** credits move only when BOTH teacher and learner confirm a session. One side confirming does nothing to credits.
 3. **Credits rule:** every student starts with 3 credits. Completed session = teacher +1, learner −1. A learner with 0 credits cannot request a session.
 4. **Rule-based matching:** a match is shared interests, shared program, or teach↔want overlap in either direction. Explainable in one sentence.
-5. **Real login (Supabase Auth):** students sign up and log in with email + password. Every write-action API route (`/api/skills`, `/api/sessions/request`, `/api/sessions/[id]/confirm`, `/api/connect`) checks that the logged-in student matches the student id in the request — nobody can act as someone else. `students.user_id` links each row to its Supabase Auth account. Switched on by `NEXT_PUBLIC_REQUIRE_LOGIN=true`; with it off, the offline mock demo keeps the "I am:" dropdown.
+5. **Real login (Supabase Auth):** students sign up and log in with email + password. Every write-action API route (`/api/skills`, `/api/sessions/request`, `/api/sessions/[id]/confirm`, `/api/connect`) checks that the logged-in student matches the student id in the request — nobody can act as someone else. `students.user_id` links each row to its Supabase Auth account. Opening any page while logged out redirects to `/login` (`middleware.ts`). On by default; only `NEXT_PUBLIC_REQUIRE_LOGIN=false` turns it off for the offline mock demo with the "I am:" dropdown.
 6. **Never delete records:** cancelled sessions are marked `cancelled`.
 7. **Secrets:** Supabase service key stays server-side only. Never in client code or git.
 8. **Everyone must be able to explain the code.** Keep it simple and commented.

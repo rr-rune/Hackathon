@@ -7,6 +7,18 @@ import Link from "next/link";
 import type { InputHTMLAttributes, ReactNode } from "react";
 import { PeerLinkEmblem } from "@/components/shared/graphics";
 
+/** Both public Supabase keys were present at build time (NEXT_PUBLIC_* are baked into the page). */
+const LOGIN_CONFIGURED = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
+/**
+ * Where to go after logging in: the page the middleware sent you away from (?next=/tap),
+ * or home. Only same-site paths ("/x", never "//evil.com"), so the link can't redirect elsewhere.
+ */
+export function nextPath(fallback = "/"): string {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+}
+
 export function AuthCard({
   title,
   subtitle,
@@ -30,6 +42,12 @@ export function AuthCard({
         <h1 className="font-display text-2xl text-ink">{title}</h1>
         <p className="mt-1 text-sm text-muted">{subtitle}</p>
       </div>
+      {!LOGIN_CONFIGURED && (
+        <p role="alert" className="rounded-xl border border-maroon/40 bg-maroon-50 p-3 text-sm text-ink">
+          Login isn&apos;t set up on this server yet. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
+          <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to the environment variables, then redeploy.
+        </p>
+      )}
       {children}
       <p className="text-sm text-muted">
         {footer.text}{" "}

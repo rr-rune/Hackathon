@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/shared/button";
-import { AuthCard, Field, FormError } from "@/components/auth/auth-card";
+import { AuthCard, Field, FormError, nextPath } from "@/components/auth/auth-card";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,8 +29,8 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/");
-    router.refresh(); // let the middleware see the new login cookie
+    router.push(nextPath()); // back to the page you first opened, or home
+    router.refresh(); // re-run the middleware with the new login cookie
   }
 
   return (

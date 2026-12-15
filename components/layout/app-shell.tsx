@@ -8,8 +8,8 @@
  * student list once, and shares it with pages via useApp(). Pages only render their own content.
  *
  * "Who am I" comes from one of two places:
- *   login mode (NEXT_PUBLIC_REQUIRE_LOGIN=true) → the logged-in student, from GET /api/me
- *   demo mode  (switch off, e.g. offline mock)   → the "I am:" dropdown, saved in localStorage
+ *   login mode (default)                        → the logged-in student, from GET /api/me
+ *   demo mode  (NEXT_PUBLIC_REQUIRE_LOGIN=false) → the "I am:" dropdown, saved in localStorage
  */
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";

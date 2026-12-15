@@ -4,7 +4,7 @@
 // and every write must come from the logged-in student, so nobody can act as someone else.
 // students.user_id links each student row to its Supabase Auth account.
 //
-// One switch: NEXT_PUBLIC_REQUIRE_LOGIN=true (Vercel + .env.local). It is NEXT_PUBLIC_
+// Login is ON by default. Only NEXT_PUBLIC_REQUIRE_LOGIN=false turns it off. It is NEXT_PUBLIC_
 // because the browser also needs to know which mode is on (login vs. the old "I am:"
 // dropdown, which still runs the offline mock demo). It's a yes/no flag, not a secret.
 import "server-only";
@@ -12,7 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getDb } from "@/lib/db/server";
 import { ApiError } from "@/lib/db/respond";
 
-export const loginRequired = () => process.env.NEXT_PUBLIC_REQUIRE_LOGIN === "true";
+export const loginRequired = () => process.env.NEXT_PUBLIC_REQUIRE_LOGIN !== "false"; // ON unless explicitly "false"
 
 /** The student id linked to the logged-in Supabase Auth user, or null if nobody is logged in. */
 export async function currentStudentId(): Promise<string | null> {

@@ -99,7 +99,7 @@ lib/db/validate.ts  readJson, requireString/Id/OneOf, isUuid, likeSafe (safe Pos
 lib/db/queries.ts   STUDENT_COLUMNS, findStudent(s), requireStudent, findSkills
 lib/db/matching.ts  computeMatch (same rules as lib/api.ts mock)
 lib/db/types.ts     re-exports Student/Skill/Session/Org/Match from lib/api.ts until types/index.ts exists
-lib/db/auth.ts      currentStudentId(), assertActingAs(...ids): enforced when NEXT_PUBLIC_REQUIRE_LOGIN=true
+lib/db/auth.ts      currentStudentId(), assertActingAs(...ids): enforced unless NEXT_PUBLIC_REQUIRE_LOGIN=false
 supabase/           schema.sql, seed.sql, reset.sql
 ```
 
@@ -107,14 +107,14 @@ supabase/           schema.sql, seed.sql, reset.sql
 
 **Duplicate requests:** a partial unique index allows one *open* request per (teacher, learner, skill). A second one returns `BAD_REQUEST` "You already have an open request for this skill with this person."
 
-**Login (Supabase Auth) is ON (lead approved, CLAUDE.md Section 3 rule 5 updated).** Switch: `NEXT_PUBLIC_REQUIRE_LOGIN=true` (NEXT_PUBLIC so the browser knows the mode; it's a flag, not a secret).
-- `middleware.ts` sends logged-out visitors to `/login` (API routes are not redirected; they answer `BAD_REQUEST "Please log in first."`).
+**Login (Supabase Auth) is ON (lead approved, CLAUDE.md Section 3 rule 5 updated).** **On by default**; only `NEXT_PUBLIC_REQUIRE_LOGIN=false` turns it off (NEXT_PUBLIC so the browser knows the mode; it's a flag, not a secret).
+- `middleware.ts` runs on every page request: logged out → `/login?next=<page>` (after login you land back on that page). If the public Supabase keys are missing it still redirects, and `/login` shows which setting is missing. API routes are not redirected; they answer `BAD_REQUEST "Please log in first."`.
 - `GET /api/me` → `{ student }` of the logged-in user. `lib/api.ts` `getMe()`; `components/layout/app-shell.tsx` uses it as "who am I" instead of the dropdown; the top bar shows name, credits and Log out.
 - Write routes check `assertActingAs(...)`: you can only act as yourself.
 - `POST /api/auth/signup` creates the login + student row (3 credits, random 6-char tap code).
 - Demo accounts: create `ana@peerlink.demo` / `ben@peerlink.demo` in Supabase Auth, then run `supabase/demo-accounts.sql`.
 - With the switch off (e.g. offline mock), the "I am:" dropdown still works exactly as before.
-- Vercel needs: `NEXT_PUBLIC_REQUIRE_LOGIN`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, then redeploy. Next 16 warns that `middleware.ts` should become `proxy.ts` (warning only).
+- Vercel needs: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, then redeploy. Next 16 warns that `middleware.ts` should become `proxy.ts` (warning only).
 
 ## 10. Ready-to-copy starter prompt for the back-end Claude session
 
