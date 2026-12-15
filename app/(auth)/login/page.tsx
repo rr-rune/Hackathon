@@ -12,7 +12,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/shared/button";
 import { AuthCard, Field, FormError, nextPath } from "@/components/auth/auth-card";
-import { logIn } from "@/components/auth/log-in";
+import { DEMO_LOGIN, logIn, looksLikeEmail } from "@/components/auth/log-in";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,7 +24,11 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!identifier.trim() || !password) {
-      setError("Type your email or name, and a password.");
+      setError(DEMO_LOGIN ? "Type your email or name, and a password." : "Type your email and password.");
+      return;
+    }
+    if (!DEMO_LOGIN && !looksLikeEmail(identifier)) {
+      setError("Type the email you signed up with, like you@hau.edu.ph.");
       return;
     }
     setLoading(true);
@@ -51,13 +55,14 @@ export default function LoginPage() {
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <Field
-          label="Email or name"
+          label={DEMO_LOGIN ? "Email or name" : "Email"}
           id="identifier"
-          type="text"
+          type={DEMO_LOGIN ? "text" : "email"}
+          inputMode="email"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="e.g. ana or you@hau.edu.ph"
+          placeholder={DEMO_LOGIN ? "e.g. ana or you@hau.edu.ph" : "you@hau.edu.ph"}
           required
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
@@ -75,7 +80,7 @@ export default function LoginPage() {
         <Button type="submit" disabled={loading} className="min-h-12 text-base">
           {loading ? "Logging in…" : "Log in"}
         </Button>
-        <p className="text-sm text-muted">Prototype: type ana or ben with any password to run the demo.</p>
+        {DEMO_LOGIN && <p className="text-sm text-muted">Prototype: type ana or ben with any password to run the demo.</p>}
       </form>
     </AuthCard>
   );
