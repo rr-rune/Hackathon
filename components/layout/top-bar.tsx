@@ -28,7 +28,7 @@ export function TopBar({
   const me = students.find((s) => s.id === currentId);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur supports-[backdrop-filter]:bg-canvas/80">
+    <header className="glass-canvas sticky top-0 z-30 border-b border-line/80">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:px-8">
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-2">

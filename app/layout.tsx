@@ -27,7 +27,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover", // lets env(safe-area-inset-*) work on notched phones
-  themeColor: "#710E1D",
+  themeColor: "#5C0A1E",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

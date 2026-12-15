@@ -52,7 +52,7 @@ export function Guilloche({ className = "" }: { className?: string }) {
 export function PeerLinkEmblem({ size = 36 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <rect x="1" y="1" width="38" height="38" rx="11" fill="#710E1D" />
+      <rect x="1" y="1" width="38" height="38" rx="11" fill="#7A122B" />
       <rect x="4" y="4" width="32" height="32" rx="8.5" fill="none" stroke="#CC9831" strokeOpacity="0.45" strokeWidth="0.8" strokeDasharray="1.5 2" />
       <defs>
         {/* Area around the lower crossing, where the left link passes OVER the right one */}
@@ -65,7 +65,7 @@ export function PeerLinkEmblem({ size = 36 }: { size?: number }) {
       <rect x="16.5" y="14" width="15" height="12" rx="6" fill="none" stroke="#CC9831" strokeWidth="2.6" />
       {/* ...then redraw the left link only at the lower crossing, so the two links weave */}
       <g clipPath="url(#pl-over)">
-        <rect x="8.5" y="14" width="15" height="12" rx="6" fill="none" stroke="#710E1D" strokeWidth="4.4" />
+        <rect x="8.5" y="14" width="15" height="12" rx="6" fill="none" stroke="#7A122B" strokeWidth="4.4" />
         <rect x="8.5" y="14" width="15" height="12" rx="6" fill="none" stroke="#FDE68A" strokeWidth="2.6" />
       </g>
     </svg>
@@ -186,7 +186,7 @@ export function ConfirmStamp({
   className?: string;
 }) {
   const ink = useSvgId("slip-ink");
-  const color = state === "verified" ? "#710E1D" : "#57534E";
+  const color = state === "verified" ? "#7A122B" : "#57534E";
   const line1 = state === "verified" ? "VERIFIED &" : state === "cancelled" ? "SESSION" : "WAITING FOR";
   const line2 = state === "verified" ? "COMPLETED" : state === "cancelled" ? "CANCELLED" : waitingFor.toUpperCase();
   // Long names get squeezed to fit the stamp instead of overflowing it.
@@ -219,7 +219,7 @@ export function ConfirmStamp({
 /* ------------------------------------------------------------------ */
 
 const CREST_TONES = [
-  { field: "#710E1D", ink: "#FDE68A" }, // maroon / pale gold  (6.9:1)
+  { field: "#7A122B", ink: "#FDE68A" }, // maroon / pale gold  (6.9:1)
   { field: "#7A5410", ink: "#FDF6E7" }, // gold-800 / cream    (6.6:1)
   { field: "#065F46", ink: "#ECFDF5" }, // green / mint        (7.3:1)
   { field: "#1E3A8A", ink: "#EFF6FF" }, // navy / ice          (9.6:1)
@@ -263,14 +263,14 @@ export type SpotKind = "pad" | "slip" | "search" | "crest" | "tap";
 
 /** Small drawing for an empty state. Always paired with a plain-English sentence. */
 export function SpotArt({ kind, className = "" }: { kind: SpotKind; className?: string }) {
-  const stroke = { fill: "none", stroke: "#710E1D", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  const stroke = { fill: "none", stroke: "#7A122B", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg viewBox="0 0 120 80" aria-hidden="true" className={className}>
       {kind === "pad" && (
         <g>
           {/* yellow pad + pencil */}
           <rect x="30" y="8" width="56" height="66" rx="3" {...stroke} fill="#FDF6E7" />
-          <path d="M40 8v66" stroke="#710E1D" strokeOpacity="0.5" />
+          <path d="M40 8v66" stroke="#7A122B" strokeOpacity="0.5" />
           {[22, 32, 42, 52, 62].map((y) => (
             <path key={y} d={`M33 ${y}h50`} stroke="#CC9831" strokeOpacity="0.6" />
           ))}
@@ -292,7 +292,7 @@ export function SpotArt({ kind, className = "" }: { kind: SpotKind; className?: 
         <g>
           {/* ID card + magnifier */}
           <rect x="16" y="16" width="64" height="44" rx="6" {...stroke} fill="#FCECEF" />
-          <rect x="43" y="20" width="10" height="3" rx="1.5" fill="#710E1D" />
+          <rect x="43" y="20" width="10" height="3" rx="1.5" fill="#7A122B" />
           <rect x="22" y="30" width="14" height="18" rx="2" {...stroke} />
           <path d="M42 34h28M42 41h20" stroke="#CC9831" strokeWidth="1.6" />
           <circle cx="84" cy="50" r="13" {...stroke} fill="#FDF6E7" strokeWidth="2.2" />
