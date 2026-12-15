@@ -4,6 +4,8 @@
  * Tailwind v4: tokens declared in @theme become utilities, e.g. bg-maroon, text-ink, border-line.
  */
 @import "tailwindcss";
+/* Motion system: keyframes + helper classes for components/motion/ */
+@import "../components/motion/motion.css";
 
 @theme {
   /* Canvas & cards */

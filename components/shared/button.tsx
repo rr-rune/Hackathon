@@ -8,7 +8,7 @@
  *   gold      = HAU Gold fill with dark ink text (credits / on the maroon hero)
  * All are at least 44px tall for thumbs (WCAG 2.5.8 target size).
  */
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 
 type Variant = "primary" | "secondary" | "outline" | "gold" | "ghost-light";
 
@@ -24,7 +24,7 @@ export function Button({
   variant = "primary",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+}: ComponentProps<"button"> & { variant?: Variant }) {
   return (
     <button
       type="button"

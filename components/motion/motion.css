@@ -1,0 +1,419 @@
+/*
+ * components/motion/motion.css — every keyframe and motion helper class in PeerLink.
+ * OWNER: Front end · Created by Dang (UI overhaul, Dec 15)
+ *
+ * Rules for motion in this app:
+ *   - Short (150–600ms) and purposeful: it confirms an action or shows a change.
+ *   - One "spring" curve everywhere (--ease-spring), tuned to overshoot only ~2%,
+ *     so things settle firmly instead of bouncing.
+ *   - prefers-reduced-motion: the global rule in globals.css shrinks every animation
+ *     to ~0ms, and the JS components check the same media query.
+ */
+
+:root {
+  /* Fallback for older browsers: a gentle ease-out. */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Real spring (stiffness 170, damping 20), sampled into a CSS linear() curve. */
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(0, 0.048, 0.157, 0.293, 0.435, 0.567, 0.683, 0.779, 0.856, 0.914, 0.956, 0.985, 1.004, 1.015, 1.02, 1.022, 1.021, 1.018, 1.016, 1.012, 1.01, 1.007, 1.005, 1.003, 1.002, 1.001, 1);
+  }
+}
+
+/* ---------- Intro: chain links snap together (intro-splash.tsx) ---------- */
+
+/* Hidden unless the inline script in app/layout.tsx marked this as a first visit. */
+.intro-root {
+  display: none;
+}
+html[data-intro="play"] .intro-root {
+  display: grid;
+}
+html[data-intro="play"] body {
+  overflow: hidden;
+}
+.intro-root[data-leaving="true"] {
+  animation: intro-out 420ms var(--ease-out) forwards;
+}
+@keyframes intro-out {
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+    visibility: hidden;
+  }
+}
+.intro-link-left,
+.intro-link-right,
+.intro-lock-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.intro-link-left {
+  animation: link-in-left 900ms var(--ease-spring) 120ms both;
+}
+.intro-link-right {
+  animation: link-in-right 900ms var(--ease-spring) 120ms both;
+}
+@keyframes link-in-left {
+  from {
+    transform: translateX(-46px) rotate(-14deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes link-in-right {
+  from {
+    transform: translateX(46px) rotate(14deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* The weave (left link passing over the right) appears the moment they lock. */
+.intro-weave {
+  animation: fade-in 1ms linear 760ms both;
+}
+/* Metallic light sweep across the locked links */
+.intro-sweep {
+  animation: sweep 700ms var(--ease-out) 880ms both;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-30px);
+  }
+  to {
+    transform: translateX(30px);
+  }
+}
+/* A soft "click" ring when the links lock */
+.intro-lock-ring {
+  transform-origin: center;
+  animation: lock-ring 650ms var(--ease-out) 780ms both;
+}
+@keyframes lock-ring {
+  from {
+    opacity: 0.55;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.intro-wordmark {
+  animation: rise-in 600ms var(--ease-spring) 1000ms both;
+}
+.intro-skip {
+  animation: fade-in 300ms ease 400ms both;
+}
+
+/* ---------- Shared small keyframes ---------- */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Content arriving after a skeleton: crossfade with a 6px rise */
+.reveal-in {
+  animation: rise-in 420ms var(--ease-out) both;
+}
+
+/* ---------- Text reveal: each line unmasks upward (text-reveal.tsx) ---------- */
+.text-reveal-line {
+  display: block;
+  overflow: hidden;
+  /* room for descenders so g/y aren't clipped */
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.text-reveal-line > span {
+  display: inline-block;
+  animation: line-up 650ms var(--ease-spring) both;
+}
+@keyframes line-up {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ---------- Shimmer text: one slow light sweep, then rest ---------- */
+.shimmer-text {
+  background: linear-gradient(100deg, currentColor 40%, rgb(255 255 255 / 0.95) 50%, currentColor 60%) 0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer-sweep 2.4s var(--ease-out) 600ms 1 both;
+}
+.shimmer-text-dark {
+  background-image: linear-gradient(100deg, currentColor 40%, #c25a74 50%, currentColor 60%);
+}
+@keyframes shimmer-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ---------- Skeleton with organic shimmer (states.tsx) ---------- */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #efe9eb;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* a soft, wide band that drifts across, slower than a typical loader */
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.7) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: organic-shimmer 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+@keyframes organic-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ---------- Error shake (use-shake.ts) ---------- */
+.shake {
+  animation: shake 420ms var(--ease-out);
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+/* ---------- Success check + checkbox: the stroke draws itself (success-check.tsx) ---------- */
+.check-draw circle {
+  stroke-dasharray: 76;
+  stroke-dashoffset: 76;
+  animation: draw 500ms var(--ease-out) forwards;
+}
+.check-draw path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: draw 320ms var(--ease-out) 300ms forwards;
+}
+.check-draw {
+  animation: check-pop 500ms var(--ease-spring) 300ms both;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes check-pop {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* ---------- Text state swap (text-swap.tsx) ---------- */
+.text-swap {
+  display: inline-grid;
+  overflow: hidden;
+}
+.text-swap > span {
+  grid-area: 1 / 1;
+}
+.text-swap-in {
+  animation: swap-in 280ms var(--ease-spring) both;
+}
+.text-swap-out {
+  animation: swap-out 200ms var(--ease-out) both;
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    transform: translateY(-70%);
+  }
+}
+
+/* ---------- Icon swap: crossfade with a small scale + blur (icon-swap.tsx) ---------- */
+.icon-swap {
+  display: inline-grid;
+}
+.icon-swap > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 260ms var(--ease-spring),
+    filter 200ms var(--ease-out);
+}
+.icon-swap > [data-on="false"] {
+  opacity: 0;
+  transform: scale(0.6) rotate(-20deg);
+  filter: blur(2px);
+}
+
+/* ---------- Number pop-in (count-up.tsx) ---------- */
+.number-pop {
+  display: inline-block;
+  animation: number-pop 450ms var(--ease-spring) both;
+}
+@keyframes number-pop {
+  from {
+    opacity: 0;
+    transform: translateY(35%) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Input clear with dissolve (clearable-input.tsx) ---------- */
+.dissolve {
+  transition:
+    opacity 220ms var(--ease-out),
+    filter 220ms var(--ease-out),
+    letter-spacing 220ms var(--ease-out);
+  opacity: 0;
+  filter: blur(4px);
+  letter-spacing: 0.2em;
+}
+.clear-btn {
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 220ms var(--ease-spring);
+}
+.clear-btn[data-show="false"] {
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+}
+
+/* ---------- Toasts (toast.tsx) ---------- */
+.toast-in {
+  animation: toast-in 380ms var(--ease-spring) both;
+}
+.toast-out {
+  animation: toast-out 220ms var(--ease-out) both;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+/* ---------- "Learn more" links: the arrow glides, the underline grows ---------- */
+.link-more {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
+  transition: background-size 260ms var(--ease-out);
+}
+.link-more .link-more-arrow {
+  transition: transform 260ms var(--ease-spring);
+}
+@media (hover: hover) {
+  .link-more:hover {
+    background-size: 100% 1.5px;
+  }
+  .link-more:hover .link-more-arrow {
+    transform: translateX(3px);
+  }
+}
+.link-more:focus-visible .link-more-arrow {
+  transform: translateX(3px);
+}
+
+/* ---------- Avatar group: overlapping faces spread apart on hover (avatar-group.tsx) ---------- */
+.avatar-group > * {
+  transition:
+    margin 300ms var(--ease-spring),
+    transform 300ms var(--ease-spring);
+}
+.avatar-group > * + * {
+  margin-left: -0.5rem;
+}
+@media (hover: hover) {
+  .avatar-group:hover > * + *,
+  .avatar-group:focus-within > * + * {
+    margin-left: 0.25rem;
+  }
+}
+
+/* ---------- Magnetic CTA + tilt: JS sets the transform, CSS eases it back ---------- */
+.magnetic,
+.tilt {
+  transition: transform 380ms var(--ease-spring);
+  will-change: transform;
+}
+
+/* ---------- Rubber stamp pressed onto a session slip (session-slip.tsx) ---------- */
+.seal-pop {
+  animation: seal-pop 380ms var(--ease-spring) both;
+}
+@keyframes seal-pop {
+  from {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.18);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-6deg);
+  }
+}
