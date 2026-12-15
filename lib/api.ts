@@ -18,6 +18,7 @@
  * UI components never know which mode is on (the top bar shows a small "Demo data" tag).
  */
 
+import { orgKey } from "./org-credits";
 import * as db from "./mock-data";
 import { normalizeCode, parseNfcPayload } from "./nfc";
 import { readDemoSession } from "./demo-session";
@@ -444,9 +445,14 @@ export async function getOrgs(params: { skill?: string } = {}) {
   const skill = params.skill?.trim();
   if (await isLive()) {
     const res = await call<{ orgs: Org[] }>(`/api/orgs${qs(params)}`);
-    // Demo safety (Dec 15): if the live database has no org rows yet, show the three
-    // School of Computing orgs from the built-in list so the org-credits demo still works.
-    if (res.ok && (res.data?.orgs.length ?? 0) === 0 && !skill) return ok<{ orgs: Org[] }>({ orgs: db.orgs });
+    // Demo safety (Dec 15): the live table may still hold old sample orgs. If it has none of
+    // the three School of Computing orgs (LOOP, CSC-SOC, Code Geeks), show the built-in list
+    // so the logos, workshops and rewards (lib/org-credits.ts) appear.
+    const live = res.ok ? (res.data?.orgs ?? []) : [];
+    if (res.ok && !live.some((o) => orgKey(o))) {
+      const list = skill ? db.orgs.filter((o) => o.recruiting_skills.some((r) => same(r, skill))) : db.orgs;
+      return ok<{ orgs: Org[] }>({ orgs: list });
+    }
     return res;
   }
   await delay();
