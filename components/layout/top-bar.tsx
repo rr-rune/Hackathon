@@ -149,7 +149,7 @@ export function TopBar({
           {me && (
             <Dropdown
               label={`${me.credits} ${me.credits === 1 ? "credit" : "credits"}. How credits work`}
-              buttonClassName="tap tabular inline-flex min-h-11 items-center gap-2 rounded-full bg-gold px-3.5 font-display text-sm text-ink hover:bg-gold-600 hover:text-white"
+              buttonClassName="tap tabular inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-card px-3.5 font-display text-sm text-gold-800 hover:border-gold-600"
               panelClassName="p-4"
               button={
                 <>
