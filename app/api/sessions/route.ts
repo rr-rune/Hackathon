@@ -1,24 +1,26 @@
-import { db } from "@/lib/db/server";
-import { respond } from "@/lib/db/respond";
+import { getDb } from "@/lib/db/server";
+import { handleError, success } from "@/lib/db/respond";
+import { isUuid } from "@/lib/db/validate";
+import type { Session } from "@/lib/db/types";
 
-// GET /api/sessions?studentId=
+// GET /api/sessions?studentId= → { sessions }, newest first.
+// With studentId: only sessions where that student is the teacher OR the learner.
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const studentId = searchParams.get("studentId")?.trim();
+  const studentId = new URL(request.url).searchParams.get("studentId")?.trim();
 
   try {
-    let query = db.from("sessions").select("*").order("created_at", { ascending: false });
+    // Not one of our ids (e.g. an old mock id) → that student simply has no sessions.
+    if (studentId && !isUuid(studentId)) return success("Sessions found", { sessions: [] });
 
-    if (studentId) {
-      query = query.or(`teacher_id.eq.${studentId},learner_id.eq.${studentId}`);
-    }
+    let query = getDb().from("sessions").select("*").order("created_at", { ascending: false });
+    // Safe to put in the filter string: isUuid() above allows only hex digits and dashes.
+    if (studentId) query = query.or(`teacher_id.eq.${studentId},learner_id.eq.${studentId}`);
 
     const { data, error } = await query;
     if (error) throw error;
 
-    return respond(true, "OK", "Sessions found", { sessions: data });
+    return success("Sessions found", { sessions: (data ?? []) as Session[] });
   } catch (err) {
-    console.error(err);
-    return respond(false, "SERVER_ERROR", "Something went wrong fetching sessions");
+    return handleError(err, "Something went wrong fetching sessions.");
   }
 }

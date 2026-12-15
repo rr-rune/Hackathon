@@ -1,26 +1,24 @@
-import { db } from "@/lib/db/server";
-import { respond } from "@/lib/db/respond";
+import { getDb } from "@/lib/db/server";
+import { handleError, success } from "@/lib/db/respond";
+import type { Org } from "@/lib/db/types";
 
-// GET /api/orgs?skill=
+// GET /api/orgs?skill= → { orgs }
+// With ?skill=, only orgs recruiting exactly that skill (case-insensitive), like the mock.
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const skill = searchParams.get("skill")?.trim();
+  const skill = new URL(request.url).searchParams.get("skill")?.trim().toLowerCase();
 
   try {
-    const { data, error } = await db.from("orgs").select("*").order("name");
+    const { data, error } = await getDb().from("orgs").select("*").order("name");
     if (error) throw error;
 
-    let orgs = data ?? [];
+    let orgs = (data ?? []) as Org[];
     if (skill) {
-      const needle = skill.toLowerCase();
-      orgs = orgs.filter((org) =>
-        (org.recruiting_skills ?? []).some((s: string) => s.toLowerCase().includes(needle))
-      );
+      // A handful of orgs: filtering here is simpler than an array query in SQL.
+      orgs = orgs.filter((org) => (org.recruiting_skills ?? []).some((s) => s.toLowerCase() === skill));
     }
 
-    return respond(true, "OK", "Orgs found", { orgs });
+    return success("Orgs found", { orgs });
   } catch (err) {
-    console.error(err);
-    return respond(false, "SERVER_ERROR", "Something went wrong fetching orgs");
+    return handleError(err, "Something went wrong fetching orgs.");
   }
 }

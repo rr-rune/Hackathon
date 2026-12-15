@@ -1,34 +1,15 @@
-import { db } from "@/lib/db/server";
-import { respond } from "@/lib/db/respond";
+import { handleError, success } from "@/lib/db/respond";
+import { findSkills, requireStudent } from "@/lib/db/queries";
 
-// GET /api/students/[id]
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
-
+// GET /api/students/[id] → { student, skills }
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const { data: student, error: studentError } = await db
-      .from("students")
-      .select("*")
-      .eq("id", id)
-      .single();
+    const { id } = await params;
+    const student = await requireStudent(id); // STUDENT_NOT_FOUND if missing
+    const skills = await findSkills([student.id]);
 
-    if (studentError || !student) {
-      return respond(false, "STUDENT_NOT_FOUND", "No student with that id");
-    }
-
-    const { data: skills, error: skillsError } = await db
-      .from("skills")
-      .select("*")
-      .eq("student_id", id);
-
-    if (skillsError) throw skillsError;
-
-    return respond(true, "OK", "Student found", { student, skills });
+    return success("Student found", { student, skills });
   } catch (err) {
-    console.error(err);
-    return respond(false, "SERVER_ERROR", "Something went wrong fetching the student");
+    return handleError(err, "Something went wrong fetching the student.");
   }
 }

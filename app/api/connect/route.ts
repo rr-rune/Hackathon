@@ -1,58 +1,49 @@
-import { db } from "@/lib/db/server";
-import { respond } from "@/lib/db/respond";
-import { requireString } from "@/lib/db/validate";
-import { computeMatch, groupSkillsByStudent, type SkillRow, type StudentRow } from "@/lib/db/matching";
+import { ApiError, handleError, success } from "@/lib/db/respond";
+import { readJson, requireId } from "@/lib/db/validate";
+import { findSkills, findStudents } from "@/lib/db/queries";
+import { assertActingAs } from "@/lib/db/auth";
+import { computeMatch, groupSkillsByStudent } from "@/lib/db/matching";
 
-// POST /api/connect  { studentAId, studentBId }
-// The front end resolves each tapped code via GET /api/students/by-code/[code]
-// first, then calls this with both resulting ids.
+// POST /api/connect { studentAId, studentBId } → { studentA, studentB, match }
+// The front end resolves the tapped code with GET /api/students/by-code/[code]
+// first, then calls this with both ids. A = the person tapping, B = the ID tapped.
+// Nothing is stored: a tap only reads two profiles (consent = the physical tap).
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const studentAId = requireString(body.studentAId, "studentAId");
-    const studentBId = requireString(body.studentBId, "studentBId");
+    const body = await readJson(request);
+    const studentAId = requireId(body.studentAId, "studentAId");
+    const studentBId = requireId(body.studentBId, "studentBId");
 
     if (studentAId === studentBId) {
-      return respond(false, "BAD_REQUEST", "Can't connect a student with themselves");
+      throw new ApiError("BAD_REQUEST", "That's your own ID. Tap someone else's.");
     }
+    await assertActingAs(studentAId); // you can only tap in as yourself (when login is on)
 
-    const { data: students, error: studentsError } = await db
-      .from("students")
-      .select("*")
-      .in("id", [studentAId, studentBId]);
-    if (studentsError) throw studentsError;
-
-    const studentA = students?.find((s) => s.id === studentAId);
-    const studentB = students?.find((s) => s.id === studentBId);
-
+    const [people, skills] = await Promise.all([
+      findStudents([studentAId, studentBId]),
+      findSkills([studentAId, studentBId]),
+    ]);
+    const studentA = people.find((p) => p.id === studentAId);
+    const studentB = people.find((p) => p.id === studentBId);
     if (!studentA || !studentB) {
-      return respond(false, "STUDENT_NOT_FOUND", "One or both students were not found");
+      throw new ApiError("STUDENT_NOT_FOUND", "We couldn't find one of those students.");
     }
 
-    const { data: allSkills, error: skillsError } = await db
-      .from("skills")
-      .select("student_id, name, type")
-      .in("student_id", [studentAId, studentBId]);
-    if (skillsError) throw skillsError;
+    const m = computeMatch(studentA, studentB, groupSkillsByStudent(skills));
 
-    const skillsByStudent = groupSkillsByStudent(allSkills as SkillRow[]);
-    const match = computeMatch(studentA as StudentRow, studentB as StudentRow, skillsByStudent);
-
-    return respond(true, "OK", "Connected", {
+    // Named from A's point of view. lib/api.ts reads exactly these keys and
+    // reshapes them into a Match, so don't rename them without telling the front end.
+    return success("Connected", {
       studentA,
       studentB,
       match: {
-        score: match.score,
-        bTeachesAWants: match.theyTeachYouWant, // what B teaches that A wants to learn
-        aTeachesBWants: match.youTeachTheyWant, // what A teaches that B wants to learn
-        sharedInterests: match.sharedInterests,
+        score: m.score,
+        bTeachesAWants: m.theyTeachYouWant, // what B teaches that A wants to learn
+        aTeachesBWants: m.youTeachTheyWant, // what A teaches that B wants to learn
+        sharedInterests: m.sharedInterests,
       },
     });
   } catch (err) {
-    if (err instanceof Error && err.message.startsWith("BAD_REQUEST")) {
-      return respond(false, "BAD_REQUEST", err.message.replace("BAD_REQUEST: ", ""));
-    }
-    console.error(err);
-    return respond(false, "SERVER_ERROR", "Something went wrong connecting students");
+    return handleError(err, "Something went wrong connecting.");
   }
 }

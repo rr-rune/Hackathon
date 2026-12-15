@@ -1,48 +1,35 @@
-import { db } from "@/lib/db/server";
-import { respond } from "@/lib/db/respond";
-import { requireString, requireOneOf } from "@/lib/db/validate";
+import { getDb } from "@/lib/db/server";
+import { ApiError, handleError, success } from "@/lib/db/respond";
+import { readJson, requireId, requireOneOf, requireString } from "@/lib/db/validate";
+import { requireStudent } from "@/lib/db/queries";
+import { assertActingAs } from "@/lib/db/auth";
+import type { Skill } from "@/lib/db/types";
 
-// POST /api/skills  { studentId, name, type: "teach" | "want" }
+// POST /api/skills { studentId, name, type: "teach" | "want" } → { skill }
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const studentId = requireString(body.studentId, "studentId");
-    const name = requireString(body.name, "name");
+    const body = await readJson(request);
+    const studentId = requireId(body.studentId, "studentId");
+    const name = requireString(body.name, "Skill name", 60);
     const type = requireOneOf(body.type, "type", ["teach", "want"] as const);
 
-    const { data: student, error: studentError } = await db
-      .from("students")
-      .select("id")
-      .eq("id", studentId)
-      .single();
+    await assertActingAs(studentId); // you can only edit your own profile (when login is on)
+    await requireStudent(studentId);
 
-    if (studentError || !student) {
-      return respond(false, "STUDENT_NOT_FOUND", "No student with that id");
-    }
-
-    const { data: skill, error } = await db
+    const { data, error } = await getDb()
       .from("skills")
       .insert({ student_id: studentId, name, type })
-      .select()
+      .select("id, student_id, name, type")
       .single();
 
     if (error) {
-      if (error.code === "23505") {
-        return respond(
-          false,
-          "DUPLICATE_SKILL",
-          `This student already has "${name}" listed as something they ${type}`
-        );
-      }
+      // 23505 = unique violation: same skill (ignoring case) already on this list.
+      if (error.code === "23505") throw new ApiError("DUPLICATE_SKILL", "You already listed that skill.");
       throw error;
     }
 
-    return respond(true, "OK", "Skill added", { skill });
+    return success("Skill added", { skill: data as Skill });
   } catch (err) {
-    if (err instanceof Error && err.message.startsWith("BAD_REQUEST")) {
-      return respond(false, "BAD_REQUEST", err.message.replace("BAD_REQUEST: ", ""));
-    }
-    console.error(err);
-    return respond(false, "SERVER_ERROR", "Something went wrong adding the skill");
+    return handleError(err, "Something went wrong adding the skill.");
   }
 }

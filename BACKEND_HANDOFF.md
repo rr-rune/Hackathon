@@ -62,35 +62,54 @@ Column names are snake_case, exactly like the tables. Request bodies are camelCa
 - **Connect**: same student on both sides → `BAD_REQUEST`.
 - **Seed data**: please seed Supabase with the same rows as `lib/mock-data.ts` (same ids are fine) so the Section 8 demo works identically. Ana (`ANA-2401`) and Ben (`BEN-2402`) both start with 3 credits.
 
-## 5. Improvement notes for the back end
+## 5. Improvement notes for the back end (status after the Dec 15 back-end audit)
 
-1. **Make confirm atomic.** Do the "both confirmed → move credits → mark completed" step in one Postgres transaction or an RPC function, with `WHERE status <> 'completed'`, so a double tap can never credit twice (Judge 2 looks for this).
-2. **Re-check credits at completion**, not only at request time, in case the learner spent credits on another session in between.
-3. **Optional (non-breaking) `include=skills` on `GET /api/students`.** The directory currently calls `getStudentById` once per student to get skills (`hooks/use-directory.ts`). Adding `skills` to each student when `?include=skills` is passed would make it one request. If you add it, tell the front end and we will switch.
-4. **Scheduling has no endpoint yet.** The "Propose Time & Spot" button is preview-only. If we build it, we'd need something like `POST /api/sessions/[id]/schedule { scheduledAt, location }`. That is a contract change, so it needs team lead approval first.
-5. **Return 200 with `ok: false`** (or a 4xx with the same JSON envelope). The front end reads the JSON either way, but never return an HTML error page.
-6. **Never return the Supabase service key or any server env value** in responses. Only `nfc_code` (an identifier, not a password) is shown in the UI.
-
-7. **`/api/health` breaks `npm run build` without env vars.** `lib/db/server.ts` reads `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` at import, and the route is prerendered as static, so a build with no `.env.local` fails ("Failed to collect page data for /api/health"). Consider `export const dynamic = "force-dynamic"` on API routes and creating the client lazily inside the handler. (Front end did not change these files.)
+1. **Atomic confirm — DONE.** `confirm_session` in `supabase/schema.sql` locks the session and both students (`FOR UPDATE`) and does "record confirmation → move credits → mark completed" in one transaction. A double tap waits for the first call and then gets `ALREADY_CONFIRMED`; credits can never move twice.
+2. **Re-check credits at completion — DONE** inside the same function. `credits >= 0` is also a table CHECK.
+3. **`include=skills` on `GET /api/students` — not built** (would be a non-breaking addition; ask if wanted).
+4. **Scheduling endpoint — not built** (contract change, needs lead approval).
+5. **JSON envelope on every error — DONE.** One `handleError()` in `lib/db/respond.ts`; broken JSON bodies are `BAD_REQUEST`, outages are `SERVER_ERROR`.
+6. **No secrets in responses — DONE.** Student rows are selected with an explicit column list (`STUDENT_COLUMNS`), so even `user_id` is never sent.
+7. **`npm run build` without env vars — DONE.** The client is created lazily (`getDb()`), and `/api/health` uses `await connection()` (Cache Components is on, so `export const dynamic` is not allowed). Health now does a real 1-row read.
 
 ## 6. Front-end-only data (no table needed)
 
 `lib/mock-data.ts` also exports `activeNowIds` (the "Active on Campus Now" strip) and `suggestedSlots` (meetup suggestions). These are decoration for the homepage preview and are **not** part of the Section 5 model. The back end does not need to store them.
 
-## 7. Notes from wiring your routes (Dec 15)
+## 7. Notes from wiring your routes (Dec 15) — status
 
-- **`/api/connect` match shape.** Your route returns `match: { score, bTeachesAWants, aTeachesBWants, sharedInterests }` (no `student`). `lib/api.ts` reshapes it into `{ student: studentB, theyTeachYouWant, youTeachTheyWant, sharedInterests, score }`, so nothing needs changing. If you rename those keys, tell the front end.
-- **`supabase/` is not in the repo.** The `confirm_session` RPC, table SQL and seed rows live only in your Supabase project. Please commit them (e.g. `supabase/schema.sql`, `supabase/seed.sql`) so anyone can rebuild the database and judges can see the transactional credit logic.
-- **Seed with the mock data.** The UI falls back to the student named "Ana" if the saved id isn't found, so UUID ids are fine. For the demo tap, Ben's `nfc_code` should be `BEN-2402` (or tell us the real codes).
-- **"Active on campus now" and meetup slots** stay front-end preview data in live mode; no table needed.
-- **`by-code` hides outages as "not found".** `/api/students/by-code/[code]` (and `/api/students/[id]`) return `STUDENT_NOT_FOUND` whenever `.single()` returns *any* error. Tested with the database down: a tap says "Unknown code" after ~7 s instead of "Network error". Suggested fix: treat only `error.code === "PGRST116"` (no rows) as `STUDENT_NOT_FOUND`, and throw anything else so it becomes `SERVER_ERROR`.
-- **Nullable columns.** If `program`, `bio`, `interests` or `year_level` can be empty in the table, that's fine: `lib/api.ts` fills safe defaults.
+- **`/api/connect` match shape — kept as `{ score, bTeachesAWants, aTeachesBWants, sharedInterests }`.** (An uncommitted edit had renamed these keys, which would have made every tap show "no overlap". Reverted; the route comment says not to rename without telling the front end.)
+- **`supabase/` — DONE.** `schema.sql` (tables, checks, indexes, RLS, `confirm_session`), `seed.sql` (same people as `lib/mock-data.ts`: Ana `ANA-2401`, Ben `BEN-2402`, 3 credits each, fixed UUIDs) and `reset.sql`.
+- **⚠ The live Supabase project is NOT yet on this schema.** It still has the old seed (`DEMO-ANA`/`DEMO-BEN`, Ana 2 / Ben 4 credits after an earlier run, `year_level` stored as text like "3rd Year") and the OLD `confirm_session`. Until someone runs `reset.sql → schema.sql → seed.sql` in the SQL Editor, **confirming a session returns SERVER_ERROR** and `BEN-2402` is "unknown code". Do this before the demo.
+- **Codes are case-insensitive — DONE.** Stored upper case (CHECK), looked up with `toUpperCase()`, so the unique index is used.
+- **Outages no longer look like "not found" — DONE.** `maybeSingle()` everywhere; only "no row" becomes `STUDENT_NOT_FOUND`, anything else is `SERVER_ERROR` (Tap screen shows "network error").
+- **Old mock ids** like `stu-ana` saved in a browser return `STUDENT_NOT_FOUND` (not an error), so the UI's "fall back to Ana" logic works.
+- **Same filtering rules as the mock:** `search` matches name, program or any skill name; `?skill=` and `GET /api/orgs?skill=` match the exact skill ignoring case; same-program matching ignores case.
 
 ## 8. Already lined up with your helpers
 
 `lib/db/respond.ts` on `backend` returns the same `{ ok, code, message, data }` envelope and the same `ApiCode` list as `lib/api.ts`. Error codes come back with 4xx/5xx statuses, which is fine: the front end reads the JSON body whatever the status.
 
-## 9. Ready-to-copy starter prompt for the back-end Claude session
+## 9. Back-end layout (current)
+
+```
+lib/db/server.ts    getDb(): lazy service-role client, "server-only"
+lib/db/respond.ts   respond()/success(), ApiError, handleError()  ← the one catch block
+lib/db/validate.ts  readJson, requireString/Id/OneOf, isUuid, likeSafe (safe PostgREST filters)
+lib/db/queries.ts   STUDENT_COLUMNS, findStudent(s), requireStudent, findSkills
+lib/db/matching.ts  computeMatch (same rules as lib/api.ts mock)
+lib/db/types.ts     re-exports Student/Skill/Session/Org/Match from lib/api.ts until types/index.ts exists
+lib/db/auth.ts      assertActingAs(...ids): no-op unless REQUIRE_LOGIN=true
+supabase/           schema.sql, seed.sql, reset.sql
+```
+
+**Security model:** the browser never queries Supabase tables. RLS is ON with no policies on all four tables (the public anon key can do nothing); API routes use the service-role key, which bypasses RLS. `confirm_session` can only be executed by `service_role`.
+
+**Duplicate requests:** a partial unique index allows one *open* request per (teacher, learner, skill). A second one returns `BAD_REQUEST` "You already have an open request for this skill with this person."
+
+**Login (Supabase Auth) is built but OFF.** `CLAUDE.md` Section 3 rule 5 (LOCKED) still says "no real login, I am: dropdown", while the untracked `PROJECT.md` proposes real login. Until the lead decides, `REQUIRE_LOGIN` is unset: `middleware.ts` passes every request through, and write routes trust the body's student id. To switch on: lead approves → update CLAUDE.md → front end reads "who am I" from the session instead of `use-current-student` → set `REQUIRE_LOGIN=true` plus `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`. Also note Next 16 renames `middleware.ts` → `proxy.ts` (deprecation warning only).
+
+## 10. Ready-to-copy starter prompt for the back-end Claude session
 
 ```text
 Read CLAUDE.md completely and follow every LOCKED section and Section 13 working rule.

@@ -1,46 +1,31 @@
-import { db } from "@/lib/db/server";
-import { respond } from "@/lib/db/respond";
-import { computeMatch, groupSkillsByStudent, type SkillRow, type StudentRow } from "@/lib/db/matching";
+import { getDb } from "@/lib/db/server";
+import { handleError, success } from "@/lib/db/respond";
+import { STUDENT_COLUMNS, findSkills, requireStudent } from "@/lib/db/queries";
+import { computeMatch, groupSkillsByStudent } from "@/lib/db/matching";
+import type { Student } from "@/lib/db/types";
 
-// GET /api/match/[studentId]
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ studentId: string }> }
-) {
-  const { studentId } = await params;
-
+// GET /api/match/[studentId] → { matches } ranked high to low, score-0 students left out.
+// One campus is small (hundreds of students), so we load everyone once and score in
+// memory: 3 queries total, no matter how many students there are.
+export async function GET(_request: Request, { params }: { params: Promise<{ studentId: string }> }) {
   try {
-    const { data: me, error: meError } = await db
-      .from("students")
-      .select("*")
-      .eq("id", studentId)
-      .single();
+    const { studentId } = await params;
+    const me = await requireStudent(studentId);
 
-    if (meError || !me) {
-      return respond(false, "STUDENT_NOT_FOUND", "No student with that id");
-    }
+    const [othersResult, allSkills] = await Promise.all([
+      getDb().from("students").select(STUDENT_COLUMNS).neq("id", me.id),
+      findSkills(),
+    ]);
+    if (othersResult.error) throw othersResult.error;
 
-    const { data: allSkills, error: skillsError } = await db
-      .from("skills")
-      .select("student_id, name, type");
-    if (skillsError) throw skillsError;
-
-    const { data: others, error: othersError } = await db
-      .from("students")
-      .select("*")
-      .neq("id", studentId);
-    if (othersError) throw othersError;
-
-    const skillsByStudent = groupSkillsByStudent(allSkills as SkillRow[]);
-
-    const matches = (others as StudentRow[])
+    const skillsByStudent = groupSkillsByStudent(allSkills);
+    const matches = ((othersResult.data ?? []) as Student[])
       .map((other) => computeMatch(me, other, skillsByStudent))
       .filter((m) => m.score > 0)
       .sort((a, b) => b.score - a.score);
 
-    return respond(true, "OK", "Matches found", { matches });
+    return success("Matches found", { matches });
   } catch (err) {
-    console.error(err);
-    return respond(false, "SERVER_ERROR", "Something went wrong computing matches");
+    return handleError(err, "Something went wrong finding your matches.");
   }
 }
