@@ -14,7 +14,6 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Public_Sans, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { IntroSplash, introScript } from "@/components/motion/intro-splash";
-import { themeScript } from "@/components/layout/theme";
 
 const display = Source_Serif_4({ variable: "--font-serif", subsets: ["latin"], weight: ["500", "600", "700"], display: "swap" });
 const body = Public_Sans({ variable: "--font-public", subsets: ["latin"], display: "swap" });
@@ -34,14 +33,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning: the theme/intro scripts may add "dark" / data-intro to <html> before React loads
+    // suppressHydrationWarning: the intro script may add data-intro to <html> before React loads
     <html
       lang="en"
       suppressHydrationWarning
       className={`${display.variable} ${body.variable} ${mono.variable} antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
       </head>
       <body className="min-h-dvh bg-canvas font-sans text-ink">

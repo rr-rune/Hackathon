@@ -4,10 +4,9 @@
  * components/layout/top-bar.tsx — sticky header across the top of the content area.
  * OWNER: Front end · Created by Dang in Step 1 (branch frontend) · reworked Dec 15 (redesign/ui-overhaul)
  *
- * Three zones, all vertically centred:
+ * Two zones, vertically centred (search lives in Browse and the Directory):
  *   left   → greeting ("Good afternoon, Ana"); on phones the menu button + wordmark
- *   centre → pill search (press "/" to jump into it); opens the Directory with results
- *   right  → credits pill · "needs you" bell · light/dark switch · profile menu, divided by thin lines
+ *   right  → credits pill · "needs you" bell · profile menu, divided by thin lines
  *
  *   login mode → profile menu with My Profile + Log out (CLAUDE.md Section 3 rule 5)
  *   demo mode  → the "I am:" profile switcher (offline mock demo, no accounts)
@@ -15,10 +14,9 @@
  * The bell is NOT a notification system (notifications are out of scope, CLAUDE.md
  * Section 2). It only lists sessions that are already waiting for your confirmation.
  */
-import { Bell, ChevronDown, Coins, Menu, Moon, Search, Sun, UserRound } from "lucide-react";
+import { Bell, ChevronDown, Coins, Menu, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { getSessions, type Student } from "@/lib/api";
 import { useApp } from "@/hooks/use-app";
 import { useAsync } from "@/hooks/use-async";
@@ -31,7 +29,6 @@ import { needsMe } from "@/components/sessions/session-slip";
 import { firstName } from "@/components/home/match-reason";
 import { MobileDrawer } from "./app-nav";
 import { Dropdown } from "./dropdown";
-import { useTheme } from "./theme";
 
 /** "Good morning" / "Good afternoon" / "Good evening" from the device clock. */
 function greeting(hour: number) {
@@ -55,30 +52,14 @@ export function TopBar({
   live?: boolean; // false → show the "Demo data" tag so nobody mistakes mock data for real
   loginMode?: boolean; // true → show the logged-in student + profile menu instead of the dropdown
 }) {
-  const router = useRouter();
   const { version } = useApp();
-  const [query, setQuery] = useState("");
   const [drawer, setDrawer] = useState(false);
-  const { theme, toggle } = useTheme();
-  const search = useRef<HTMLInputElement>(null);
   const me = students.find((s) => s.id === currentId);
 
   // Sessions waiting for me → the bell's list and its dot. Reloads after every change.
   const sessions = useAsync(() => getSessions({ studentId: currentId }), [currentId, version]);
   const waiting = (sessions.data?.sessions ?? []).filter((s) => needsMe(s, currentId));
   const nameOf = (id: string) => firstName(students.find((p) => p.id === id)?.name ?? "Classmate");
-
-  // "/" jumps into the search box (unless you're already typing somewhere).
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement;
-      if (e.key !== "/" || t.closest("input, textarea, select, [contenteditable=true]")) return;
-      e.preventDefault();
-      search.current?.focus();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
 
   return (
     <header className="settle glass-canvas sticky top-0 z-30 border-b border-line">
@@ -104,38 +85,8 @@ export function TopBar({
           </div>
         )}
 
-        {/* ---------- Centre zone: search ---------- */}
-        <form
-          role="search"
-          className="mx-auto hidden w-full max-w-md lg:block"
-          onSubmit={(e) => {
-            e.preventDefault();
-            router.push(query.trim() ? `/directory?q=${encodeURIComponent(query.trim())}` : "/directory");
-          }}
-        >
-          <label htmlFor="top-search" className="sr-only">
-            Search students or skills
-          </label>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <input
-              ref={search}
-              id="top-search"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search a skill or a classmate"
-              aria-keyshortcuts="/"
-              className="min-h-11 w-full rounded-full border border-line bg-card pl-12 pr-12 text-base transition-colors focus:border-maroon/40"
-            />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-line bg-canvas px-2 py-0.5 font-mono text-xs text-muted" aria-hidden="true">
-              /
-            </kbd>
-          </div>
-        </form>
-
         {/* ---------- Right zone: credits · bell · profile ---------- */}
-        <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0 lg:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-3">
           {live === false && (
             <span
               title="Showing built-in demo data. Add the Supabase keys to .env.local for live data."
@@ -225,17 +176,6 @@ export function TopBar({
               )}
             </Dropdown>
           )}
-
-          {/* Light / dark switch */}
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            aria-pressed={theme === "dark"}
-            className={iconBtn}
-          >
-            {theme === "dark" ? <Sun className="size-5" aria-hidden="true" /> : <Moon className="size-5" aria-hidden="true" />}
-          </button>
 
           {loginMode ? (
             me && (
