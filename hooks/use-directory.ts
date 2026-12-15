@@ -33,7 +33,11 @@ async function loadDirectory(): Promise<ApiResponse<StudentWithSkills[]>> {
   return { ok: true, code: "OK", message: "Success", data: people };
 }
 
-/** `version` lets the page force a reload after credits change. */
-export function useDirectory(version = 0) {
-  return useAsync(loadDirectory, [version]);
+/**
+ * `version` lets the page force a reload after credits change.
+ * `who` (the logged-in student id) reloads the list once the login is known, so a
+ * brand-new profile (created on its first login) is in the list too.
+ */
+export function useDirectory(version = 0, who?: string) {
+  return useAsync(loadDirectory, [version, who ?? ""]);
 }

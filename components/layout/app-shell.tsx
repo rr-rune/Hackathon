@@ -9,10 +9,11 @@
  *
  * "Who am I" comes from one of two places:
  *   login mode (default)                        → the logged-in student, from GET /api/me
+ *                                                 (Supabase login or the prototype login cookie)
  *   demo mode  (NEXT_PUBLIC_REQUIRE_LOGIN=false) → the "I am:" dropdown, saved in localStorage
  */
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { getMe, isLive, LOGIN_REQUIRED, type Student } from "@/lib/api";
 import { useAsync } from "@/hooks/use-async";
 import { AppContext } from "@/hooks/use-app";
@@ -20,6 +21,7 @@ import { useCurrentStudent } from "@/hooks/use-current-student";
 import { useDirectory } from "@/hooks/use-directory";
 import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
 import { ToastProvider } from "@/components/motion/toast";
+import { readDemoSession } from "@/lib/demo-session";
 import { AppNav, navKeyFor } from "./app-nav";
 import { TopBar } from "./top-bar";
 
@@ -35,15 +37,23 @@ export function AppShell({ children }: { children: ReactNode }) {
     isLive().then(setLive);
   }, []);
 
-  // Login mode: ask the server who is logged in (once). Demo mode: nothing to ask.
+  // Which login this browser has right now. Next.js keeps this shell alive (hidden) while
+  // you're on /login, so after "Log out → log in as Ben" it must notice the new login
+  // and ask again, instead of showing Ana's data for a moment.
+  const session = useSyncExternalStore(noSubscribe, sessionKey, () => "");
+
+  // Login mode: ask the server who is logged in (again whenever the login changes).
+  // Demo mode: nothing to ask.
   const login = useAsync<{ student: Student } | null>(
     () => (LOGIN_REQUIRED ? getMe() : Promise.resolve({ ok: true, code: "OK" as const, message: "Demo mode", data: null })),
-    [],
+    [session],
   );
 
-  const directory = useDirectory(version);
+  const loggedInId = login.refreshing ? undefined : login.data?.student.id; // never the previous login's id
+  // Reload the list once we know who you are: a profile created on its first login
+  // may not have been in the list fetched a moment earlier.
+  const directory = useDirectory(version, LOGIN_REQUIRED ? loggedInId : undefined);
   const people = directory.data ?? [];
-  const loggedInId = login.data?.student.id;
   // Login mode: always the logged-in student (with fresh credits from the list).
   // Demo mode: the dropdown choice; if that id isn't in the list (real database ids
   // differ from mock ids), fall back to Ana, then to the first student.
@@ -69,12 +79,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <AppNav active={navKeyFor(pathname)} />
 
           <main id="main" tabIndex={-1} className="min-w-0 focus:outline-none">
-            {(directory.status === "loading" || login.status === "loading") && (
+            {(directory.status === "loading" || login.status === "loading" || login.refreshing || (!me && directory.refreshing)) && (
               <SkeletonCards count={3} label="Loading PeerLink" />
             )}
             {directory.status === "error" && <ErrorState message={directory.error} onRetry={directory.reload} />}
             {login.status === "error" && <ErrorState message={login.error} onRetry={login.reload} />}
-            {directory.status === "success" && login.status === "success" && !me && (
+            {directory.status === "success" && !directory.refreshing && login.status === "success" && !login.refreshing && !me && (
               <EmptyState
                 title={LOGIN_REQUIRED ? "We couldn't find your profile" : "No students yet"}
                 body={
@@ -84,7 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 }
               />
             )}
-            {me && children}
+            {me && !login.refreshing && children}
           </main>
         </div>
       </div>
@@ -92,3 +102,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     </AppContext.Provider>
   );
 }
+
+/** The login cookies' values (prototype cookie + Supabase's), as one string to compare. */
+function sessionKey(): string {
+  if (typeof document === "undefined") return "";
+  const supabase = document.cookie
+    .split("; ")
+    .filter((c) => /^sb-.+-auth-token/.test(c))
+    .join(";");
+  return `${readDemoSession()?.code ?? ""}|${supabase}`;
+}
+const noSubscribe = () => () => {};

@@ -19,6 +19,7 @@
  */
 
 import * as db from "./mock-data";
+import { readDemoSession } from "./demo-session";
 
 /* ================================================================== */
 /* Types                                                              */
@@ -191,6 +192,30 @@ const fail = <T>(code: ApiCode, message: string): ApiResponse<T> => ({ ok: false
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 const findStudent = (id: string) => db.students.find((s) => s.id === id);
+
+/**
+ * Mock mode + the prototype login cookie (lib/demo-session.ts): make sure the logged-in
+ * student exists in the demo data. "ana" → the seeded Ana; a new name → a new student
+ * with 3 credits, added once (same tap code → same student after a refresh).
+ */
+function mockLoggedInStudent(): Student | null {
+  const profile = readDemoSession();
+  if (!profile) return null;
+  const found = db.students.find((s) => same(s.nfc_code, profile.code));
+  if (found || profile.seeded) return found ?? null;
+  const student: Student = {
+    id: `guest-${profile.code.toLowerCase()}`,
+    name: profile.name,
+    program: profile.program,
+    year_level: null,
+    bio: "",
+    interests: [],
+    nfc_code: profile.code,
+    credits: 3, // Section 3 rule 3: everyone starts with 3
+  };
+  db.students.push(student);
+  return student;
+}
 const skillsOf = (studentId: string, type: SkillType) =>
   db.skills.filter((k) => k.student_id === studentId && k.type === type).map((k) => k.name);
 
@@ -225,6 +250,7 @@ export async function getStudents(params: { search?: string; skill?: string } = 
   if (await isLive())
     return callLive<{ students: Student[] }>(`/api/students${qs(params)}`, (d) => ({ students: d.students.map(cleanStudent) }));
   await delay();
+  mockLoggedInStudent(); // a new logged-in name joins the list
   const search = params.search?.trim().toLowerCase() ?? "";
   const skill = params.skill?.trim() ?? "";
   const students = db.students.filter((s) => {
@@ -417,12 +443,16 @@ export async function getOrgs(params: { skill?: string } = {}) {
 }
 
 /**
- * GET /api/me — the logged-in student (Supabase Auth, CLAUDE.md Section 3 rule 5).
- * Used unless NEXT_PUBLIC_REQUIRE_LOGIN=false; the offline mock has no logins.
+ * GET /api/me — the logged-in student (Supabase Auth or the prototype login cookie,
+ * CLAUDE.md Section 3 rule 5). Used unless NEXT_PUBLIC_REQUIRE_LOGIN=false.
+ * Offline (mock) it reads the prototype login cookie instead.
  */
 export async function getMe() {
   if (await isLive()) return callLive<{ student: Student }>("/api/me", (d) => ({ student: cleanStudent(d.student) }));
-  return fail<{ student: Student }>("BAD_REQUEST", "Logging in needs the live database.");
+  await delay();
+  const student = mockLoggedInStudent(); // offline: who the prototype login cookie says you are
+  if (!student) return fail<{ student: Student }>("BAD_REQUEST", "Please log in first.");
+  return ok({ student });
 }
 
 /** true when students must log in (default). NEXT_PUBLIC_REQUIRE_LOGIN=false = offline "I am:" dropdown demo. */

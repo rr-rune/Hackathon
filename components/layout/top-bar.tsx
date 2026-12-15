@@ -83,14 +83,15 @@ export function TopBar({
           )}
           {/* Announces profile switches to screen readers */}
           <p className="sr-only" aria-live="polite">
-            {me ? `Now viewing as ${me.name}, ${me.credits} credits` : ""}
+            {me ? `Now viewing as ${me.name}, ${me.credits} ${me.credits === 1 ? "credit" : "credits"}` : ""}
           </p>
           {me && (
             <span className="tabular hidden rounded-full bg-gold px-3 py-1.5 font-display text-sm text-ink sm:inline-flex">
-              <CountUp value={me.credits} />&nbsp;Credits
+              <CountUp value={me.credits} />&nbsp;{me.credits === 1 ? "Credit" : "Credits"}
             </span>
           )}
-          {loginMode && <LogoutButton />}
+          {/* key: a new login gets a fresh button (not one stuck on "Logging out…") */}
+          {loginMode && <LogoutButton key={currentId} />}
         </div>
       </div>
     </header>

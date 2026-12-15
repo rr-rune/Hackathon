@@ -1,14 +1,12 @@
 /**
  * components/auth/auth-card.tsx — shared frame + labelled field for the Log in / Sign up pages.
  * Every input has a visible <label> (CLAUDE.md Section 7 design rules); focus rings come
- * from the global :focus-visible style in app/globals.css.
+ * from the global :focus-visible style in app/globals.css. The form works on every deploy:
+ * without Supabase keys it logs in with the prototype fallback (components/auth/log-in.ts).
  */
 import Link from "next/link";
 import type { InputHTMLAttributes, ReactNode } from "react";
 import { PeerLinkEmblem } from "@/components/shared/graphics";
-
-/** Both public Supabase keys were present at build time (NEXT_PUBLIC_* are baked into the page). */
-const LOGIN_CONFIGURED = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
 /**
  * Where to go after logging in: the page the middleware sent you away from (?next=/tap),
@@ -42,12 +40,6 @@ export function AuthCard({
         <h1 className="font-display text-2xl text-ink">{title}</h1>
         <p className="mt-1 text-sm text-muted">{subtitle}</p>
       </div>
-      {!LOGIN_CONFIGURED && (
-        <p role="alert" className="rounded-xl border border-maroon/40 bg-maroon-50 p-3 text-sm text-ink">
-          Login isn&apos;t set up on this server yet. Add <code>NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-          <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to the environment variables, then redeploy.
-        </p>
-      )}
       {children}
       <p className="text-sm text-muted">
         {footer.text}{" "}

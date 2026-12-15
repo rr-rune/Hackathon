@@ -1,5 +1,7 @@
 // middleware.ts — runs before EVERY page request (opening the URL, refreshing, navigating).
-// It checks the Supabase login cookie (CLAUDE.md Section 3 rule 5):
+// You may open app pages if EITHER of these is true (CLAUDE.md Section 3 rule 5):
+//   - the prototype fallback cookie `peerlink_demo_session` is valid (lib/demo-session.ts), or
+//   - Supabase says your login cookie is valid.
 //   not logged in + any app page   → redirect to /login?next=<the page you wanted>
 //   logged in + /login or /signup  → redirect into the app
 // API routes are not redirected; they answer { ok: false, "Please log in first." } themselves.
@@ -8,6 +10,11 @@
 // (the offline "I am:" dropdown demo with mock data).
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { DEMO_COOKIE, decodeProfile, demoLoginOn } from "@/lib/demo-session";
+
+/** Gives up on Supabase after `ms` so a slow or unreachable auth server never hangs a page. */
+const withTimeout = <T,>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
 
 export async function middleware(request: NextRequest) {
   if (process.env.NEXT_PUBLIC_REQUIRE_LOGIN === "false") return NextResponse.next();
@@ -23,11 +30,20 @@ export async function middleware(request: NextRequest) {
     url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(url);
   };
+  const toApp = () => {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  };
 
+  // 1. Fallback cookie: checked first because it needs no network call.
+  const demo = demoLoginOn() && decodeProfile(request.cookies.get(DEMO_COOKIE)?.value);
+  if (demo) return isAuthPage ? toApp() : NextResponse.next();
+
+  // 2. Supabase login, if this server has the keys.
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  // Keys missing → we can't check anyone, so never let them in silently.
-  // The login page then explains which setting is missing.
   if (!supabaseUrl || !anonKey) return isAuthPage ? NextResponse.next() : toLogin();
 
   let response = NextResponse.next({ request });
@@ -47,18 +63,15 @@ export async function middleware(request: NextRequest) {
   });
 
   // getUser() asks Supabase to verify the cookie (a forged cookie doesn't pass).
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Unreachable or slow (3 s) → treated as "not logged in", so you land on /login, not a hang.
+  const result = await withTimeout(
+    supabase.auth.getUser().catch(() => null),
+    3000,
+  );
+  const user = result?.data.user ?? null;
 
   if (!user && !isAuthPage) return toLogin();
-
-  if (user && isAuthPage) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/";
-    url.search = "";
-    return NextResponse.redirect(url);
-  }
+  if (user && isAuthPage) return toApp();
 
   return response;
 }

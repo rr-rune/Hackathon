@@ -141,6 +141,16 @@ BACKEND_HANDOFF.md               what the UI expects from the API
 | `hooks/use-directory.ts` | Loads students together with their skills. |
 | `hooks/use-peer-modals.tsx` | The View Profile + Request Session modals, shared by Home, Matches and Directory. |
 
+### Login (any input logs you in)
+| File | Purpose |
+|---|---|
+| `lib/demo-session.ts` | Turns whatever was typed into a profile. `ana`, `ana@…`, `Ana Reyes` or `ANA-2401` → seeded Ana (same for Ben and the others); anything else (`judge@hau.edu.ph`) → a new profile "Judge" with 3 credits and a fixed tap code. Saves it in the `peerlink_demo_session` cookie + localStorage. `NEXT_PUBLIC_DEMO_LOGIN=false` switches this off. |
+| `components/auth/log-in.ts` | What Log in / Sign up do: try Supabase Auth first (only if the keys are set and an email was typed, 5 s limit), then fall back to the demo cookie. |
+| `app/(auth)/login/page.tsx`, `app/(auth)/signup/page.tsx` | One "Email or name" text field + password; nothing is rejected except an empty field. |
+| `components/layout/logout-button.tsx` | Clears the demo cookie, local storage and the Supabase session, then goes to `/login`. |
+| `middleware.ts` *(shared, touched for this)* | Lets a page through if there is a Supabase session **or** a demo cookie. |
+| `lib/db/auth.ts` *(back end, touched for this)* | `currentStudentId()` reads the demo cookie when there is no Supabase user, and creates the student row if needed. A profile that has its own Supabase login can't be opened through the cookie. |
+
 ### Layout (`components/layout/`)
 | File | Purpose |
 |---|---|
