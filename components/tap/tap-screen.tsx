@@ -120,6 +120,20 @@ export function TapScreen() {
     });
   }, [result]);
 
+  // Opened from a PeerLink sticker (/tap?code=BEN-2402): look that person up straight away,
+  // then drop ?code= from the address so a refresh doesn't tap them again.
+  const linkedCode = params.get("code");
+  const handledLink = useRef<string | null>(null);
+  useEffect(() => {
+    if (!linkedCode || handledLink.current === linkedCode) return;
+    handledLink.current = linkedCode;
+    const clean = linkedCode.trim().toUpperCase();
+    setCode(clean);
+    lookup(clean);
+    window.history.replaceState(null, "", "/tap");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per link, not per render
+  }, [linkedCode]);
+
   // Opened from the pass's "Enter Code" button → put the cursor in the field.
   const focusCode = params.get("enter") === "code";
 
@@ -190,16 +204,19 @@ export function TapScreen() {
         }
       >
         {scanning && (
-          <p className="font-semibold">
-            Scanning. Hold their ID to the back of your phone.
-          </p>
+          <>
+            <p className="font-semibold">
+              Scanning. Hold their ID or sticker to the back of your phone.
+            </p>
+            {nfc.reason && <p className="mt-1 text-muted">{nfc.reason}</p>}
+          </>
         )}
         {nfc.status === "idle" && (
           <p className="text-muted">Ready when you are.</p>
         )}
         {(nfc.status === "blocked" || nfc.status === "error") && (
           <p className="text-muted">
-            NFC couldn&rsquo;t start. Use the code below instead.
+            {nfc.reason ?? "NFC couldn\u2019t start. Use the code below instead."}
           </p>
         )}
       </div>

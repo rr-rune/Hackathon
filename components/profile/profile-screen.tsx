@@ -20,6 +20,7 @@ import { useState } from "react";
 import { addSkill, type SkillType } from "@/lib/api";
 import { useApp } from "@/hooks/use-app";
 import { CampusPassCard } from "@/components/home/campus-pass-card";
+import { StickerWriter } from "@/components/profile/sticker-writer";
 import { Button } from "@/components/shared/button";
 import { SkillTag } from "@/components/shared/skill-tag";
 import { formatSkill, uniqueSkills } from "@/components/shared/format";
@@ -80,6 +81,8 @@ export function ProfileScreen() {
             A tap shares only your name, program, skills and interests. No grades, no student number, no contact details.
           </p>
         </section>
+
+        <StickerWriter code={me.nfc_code} />
       </div>
 
       <section id="add-skill" aria-labelledby="skills-title" className="card-tactile scroll-mt-24 rounded-3xl border border-line bg-card p-5">
