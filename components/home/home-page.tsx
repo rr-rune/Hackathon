@@ -63,7 +63,7 @@ export function HomePage() {
           </div>
         </div>
 
-        <aside aria-label="Tap, sessions and orgs" className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-6">
+        <aside aria-label="Tap, sessions and organizations" className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-6">
           <div id="connect" className="order-2 scroll-mt-24 lg:order-none">
             <TapConnectPreview me={me} top={top} onTry={openTap} />
           </div>

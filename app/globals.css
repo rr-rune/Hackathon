@@ -57,6 +57,15 @@ html {
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
+  /* No blinking text cursor on plain text and icons (e.g. with caret browsing on).
+     Real text fields get it back below. */
+  caret-color: transparent;
+}
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  caret-color: auto;
 }
 
 /* Signature HAU hero gradient */
@@ -92,42 +101,19 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Cards sit on the canvas with a maroon-tinted drop shadow */
+/* Cards lift a little on hover (pointer devices only) and press in on tap */
 .card-tactile {
   box-shadow: var(--shadow-card);
-  transition: box-shadow 200ms ease;
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+@media (hover: hover) {
+  .card-lift:hover {
+    box-shadow: var(--shadow-lift);
+  }
 }
 .press {
-  transition: transform 120ms ease, background-color 150ms ease, filter 150ms ease;
+  transition: background-color 150ms ease, filter 150ms ease;
 }
-.press:active {
-  transform: scale(0.97);
-}
-
-/* Tap handshake: two ID cards slide together, the contactless waves pulse, overlap appears */
-@keyframes hs-left {
-  0%, 100% { transform: translateX(0) rotate(-4deg); }
-  40%, 70% { transform: translateX(7%) rotate(0deg); }
-}
-@keyframes hs-right {
-  0%, 100% { transform: translateX(0) rotate(4deg); }
-  40%, 70% { transform: translateX(-7%) rotate(0deg); }
-}
-@keyframes hs-wave {
-  0%, 30% { opacity: 0; transform: scale(0.6); }
-  50% { opacity: 1; transform: scale(1); }
-  80%, 100% { opacity: 0; transform: scale(1.25); }
-}
-@keyframes hs-reveal {
-  0%, 55% { opacity: 0; transform: translateY(6px); }
-  75%, 100% { opacity: 1; transform: translateY(0); }
-}
-.hs-play .hs-left { animation: hs-left 2.4s cubic-bezier(0.6, 0, 0.3, 1) both; }
-.hs-play .hs-right { animation: hs-right 2.4s cubic-bezier(0.6, 0, 0.3, 1) both; }
-.hs-play .hs-wave { animation: hs-wave 2.4s ease-out both; }
-.hs-play .hs-reveal { animation: hs-reveal 2.4s ease-out both; }
-.hs-left { transform: rotate(-4deg); }
-.hs-right { transform: rotate(4deg); }
 
 /* Visible keyboard focus everywhere (WCAG 2.4.7 + 1.4.11):
    maroon ring on light surfaces (11:1), pale gold ring on the maroon pass (6.9:1) */
@@ -145,19 +131,6 @@ body {
 ::placeholder {
   color: #78716c;
   opacity: 1;
-}
-
-/* Re-stamp: when a credit count or session status changes, the stamp is lifted off
-   the paper (bigger, faint), pressed down hard (slightly squashed), then springs back.
-   Reduced-motion users get the final state instantly (see the media query below). */
-@keyframes seal-pop {
-  0% { transform: scale(1.4) rotate(-10deg); opacity: 0; }
-  45% { transform: scale(0.92) rotate(1deg); opacity: 1; }
-  70% { transform: scale(1.04) rotate(-0.5deg); }
-  100% { transform: scale(1) rotate(0); opacity: 1; }
-}
-.seal-pop {
-  animation: seal-pop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
 /* Bottom nav clears the iPhone home indicator / Android gesture bar */

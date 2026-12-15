@@ -3,10 +3,9 @@
 /**
  * components/layout/top-bar.tsx — sticky header.
  * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
- * Shows the PeerLink wordmark, the verified "HAU · School of Computing" pill,
- * and the "I am:" profile switcher (no real login, CLAUDE.md Section 3 rule 5).
+ * Shows the PeerLink wordmark and the "I am:" profile switcher (no real login, CLAUDE.md Section 3 rule 5).
  */
-import { BadgeCheck, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { Student } from "@/lib/api";
 import { PeerLinkEmblem } from "@/components/shared/graphics";
 
@@ -32,10 +31,6 @@ export function TopBar({
             <span className="font-display text-[1.2rem] text-ink sm:text-[1.55rem]">
               Peer<span className="text-maroon">Link</span>
             </span>
-          </span>
-          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-gold-50 px-2 py-1 text-[11px] sm:px-2.5 sm:text-xs font-semibold text-ink ring-1 ring-gold/50">
-            <BadgeCheck className="size-3.5 text-gold-800" aria-hidden="true" />
-            HAU · School of Computing
           </span>
         </div>
 
@@ -74,8 +69,7 @@ export function TopBar({
             {me ? `Now viewing as ${me.name}, ${me.credits} credits` : ""}
           </p>
           {me && (
-            // New key when the number changes → the chip re-stamps (seal-pop in globals.css)
-            <span key={`${me.id}-${me.credits}`} className="seal-pop tabular hidden rounded-full bg-gold px-3 py-1.5 font-display text-sm text-ink sm:inline-flex">
+            <span className="tabular hidden rounded-full bg-gold px-3 py-1.5 font-display text-sm text-ink sm:inline-flex">
               {me.credits} Credits
             </span>
           )}

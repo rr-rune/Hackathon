@@ -45,7 +45,6 @@ export function DirectoryTeaser({
       <SectionHeading
         id="dir-teaser-title"
         title="Browse directory"
-        sub={`${others.length} classmates on PeerLink.`}
         action={
           <Link href="/directory" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-maroon underline underline-offset-4">
             Open <ArrowRight className="size-4" aria-hidden="true" />
@@ -53,7 +52,7 @@ export function DirectoryTeaser({
         }
       />
 
-      <h3 className="mb-2 font-mono text-[12px] font-bold uppercase tracking-[0.1em] text-muted">Active on campus now</h3>
+      <h3 className="mb-2 text-xs font-semibold text-muted">On campus now</h3>
       {active.length === 0 ? (
         <p className="text-sm text-muted">No one is active right now. Check back between classes.</p>
       ) : (
@@ -82,10 +81,10 @@ export function DirectoryTeaser({
           router.push(query.trim() ? `/directory?q=${encodeURIComponent(query.trim())}` : "/directory");
         }}
       >
-        <label htmlFor="home-search" className="text-sm font-semibold">
+        <label htmlFor="home-search" className="sr-only">
           Search students or skills
         </label>
-        <div className="mt-1.5 flex gap-2">
+        <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden="true" />
             <input
@@ -93,7 +92,7 @@ export function DirectoryTeaser({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Try “Figma” or “Calculus”"
+              placeholder="Search a skill or name"
               className="min-h-12 w-full rounded-xl border border-field bg-card pl-10 pr-3 text-base"
             />
           </div>

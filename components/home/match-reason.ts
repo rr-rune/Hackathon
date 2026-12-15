@@ -6,9 +6,12 @@
  * Example: "Ben teaches Figma, which you want to learn. You teach Python, which Ben wants."
  */
 import type { Match } from "@/lib/api";
+import { formatSkill } from "@/components/shared/format";
 
-const list = (items: string[]) =>
-  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+const list = (raw: string[]) => {
+  const items = raw.map(formatSkill);
+  return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+};
 
 export function firstName(name: string) {
   return name.split(" ")[0];

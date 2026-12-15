@@ -129,21 +129,30 @@ export const sessions: Session[] = [
 export const orgs: Org[] = [
   {
     id: "org-loop",
-    name: "LOOP",
+    name: "League of Outstanding Programmers",
+    short_name: "LOOP",
     description: "Builds and ships student projects together every semester.",
     recruiting_skills: ["Next.js", "Python", "Figma"],
+    logo_url: "/orgs/loop.png",
+    apply_url: null,
   },
   {
     id: "org-csc-soc",
-    name: "CSC-SOC",
+    name: "College Student Council – School of Computing",
+    short_name: "CSC-SOC",
     description: "School of Computing student council. Runs events like MINDCRAFT.",
     recruiting_skills: ["Video Editing", "Photography"],
+    logo_url: "/orgs/csc-soc.png",
+    apply_url: null,
   },
   {
     id: "org-code-geeks",
     name: "Code Geeks",
+    short_name: "CG",
     description: "Peer coding sessions, study jams, and hackathon teams.",
     recruiting_skills: ["Figma", "Video Editing"],
+    logo_url: "/orgs/code-geeks.png",
+    apply_url: null,
   },
 ];
 

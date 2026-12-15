@@ -19,6 +19,7 @@ import { useApp } from "@/hooks/use-app";
 import { CampusPassCard } from "@/components/home/campus-pass-card";
 import { Button } from "@/components/shared/button";
 import { SkillTag } from "@/components/shared/skill-tag";
+import { formatSkill, uniqueSkills } from "@/components/shared/format";
 
 export function ProfileScreen() {
   const router = useRouter();
@@ -31,11 +32,11 @@ export function ProfileScreen() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Suggest skill names classmates already use, so matching lines up ("Figma", not "figma design").
-  const known = [...new Set(people.flatMap((p) => [...p.teach, ...p.want]))].sort();
+  const known = uniqueSkills(people.flatMap((p) => [...p.teach, ...p.want]));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = name.trim();
+    const clean = formatSkill(name); // saved in Title Case so tags always look the same
     if (!clean) return setMsg({ ok: false, text: "Type a skill name first, like “Excel” or “Video editing”." });
     setBusy(true);
     const res = await addSkill({ studentId: me.id, name: clean, type });
@@ -66,7 +67,7 @@ export function ProfileScreen() {
             ) : (
               me.interests.map((i) => (
                 <li key={i} className="rounded-full bg-maroon-50 px-2.5 py-1 text-xs font-semibold text-maroon">
-                  {i}
+                  {formatSkill(i)}
                 </li>
               ))
             )}

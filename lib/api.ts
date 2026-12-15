@@ -70,9 +70,12 @@ export type Session = {
 
 export type Org = {
   id: string;
-  name: string;
+  name: string; // full title, e.g. "League of Outstanding Programmers"
+  short_name?: string | null; // acronym, e.g. "LOOP"
   description: string;
   recruiting_skills: string[];
+  logo_url?: string | null; // e.g. "/orgs/loop.png" (file in public/orgs/); falls back to a crest
+  apply_url?: string | null; // where "Join" sends you (sign-up form or the org's page)
 };
 
 export type Match = {

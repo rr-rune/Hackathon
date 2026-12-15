@@ -8,8 +8,8 @@
  *   1. A tap (Web NFC via hooks/use-nfc.ts) or a typed code gives us a student code.
  *   2. getStudentByCode(code)          → who is it?           (GET /api/students/by-code/[code])
  *   3. connectStudents(me, them)       → profiles + overlap   (POST /api/connect)
- *   4. Show one of the 5 results: matched · no overlap yet · unknown code ·
- *      NFC not supported · network error.
+ *   4. Show one of the results: matched · no overlap yet · unknown code · network error.
+ * Devices without NFC simply see the code field (no warning banner).
  * The registrar-style "Enter code" field is always on screen (Section 3 rule 1).
  */
 import {
@@ -163,12 +163,6 @@ export function TapScreen() {
             <div className="lanyard-slot absolute left-1/2 top-2 h-2 w-10 -translate-x-1/2 rounded-full" />
           </div>
           <span className="relative grid size-20 place-items-center">
-            {scanning && (
-              <span
-                aria-hidden="true"
-                className="absolute inset-0 animate-ping rounded-full bg-gold/35"
-              />
-            )}
             <span
               className={`relative grid size-20 place-items-center rounded-full ${scanning ? "bg-maroon text-gold-200" : "bg-maroon-50 text-maroon"}`}
             >
@@ -193,22 +187,9 @@ export function TapScreen() {
         {nfc.status === "idle" && (
           <p className="text-muted">Ready when you are.</p>
         )}
-        {(nfc.status === "unsupported" ||
-          nfc.status === "blocked" ||
-          nfc.status === "error") && (
-          <p className="mx-auto flex max-w-xl items-start gap-2 rounded-xl bg-amber-chip px-3 py-2 text-left text-ink">
-            <ContactlessMark className="mt-0.5 size-5 shrink-0 text-gold-800" />
-            <span>
-              <strong>
-                {nfc.status === "unsupported"
-                  ? "NFC not supported here."
-                  : "NFC couldn't start."}
-              </strong>{" "}
-              {nfc.reason}{" "}
-              {noNfc
-                ? "Use the code above instead."
-                : "Use the code below instead."}
-            </span>
+        {(nfc.status === "blocked" || nfc.status === "error") && (
+          <p className="text-muted">
+            NFC couldn&rsquo;t start. Use the code below instead.
           </p>
         )}
       </div>
@@ -275,7 +256,7 @@ export function TapScreen() {
           </Button>
         </div>
         <p id="tap-code-hint" className="mt-1.5 text-sm text-muted">
-          Printed under the barcode on their HAU pass.
+          Shown on their PeerLink ID, under “Tap code”.
         </p>
       </form>
       {showPractice && practice && (
@@ -302,16 +283,10 @@ export function TapScreen() {
         sub="Hold their HAU ID or PeerLink sticker to the back of your phone. You’ll both see what you can teach each other."
       />
 
-      {/* On phones that can scan, the reader comes first. Everywhere else the code
-          field is the main action, so it moves to the top. */}
-      {/* On phones that can scan, the reader comes first. Everywhere else the code
-          field is the main action, so it moves to the top (real DOM order, so
-          keyboard and screen-reader order match what you see). */}
+      {/* Phones that can scan: reader first, then the code field.
+          Devices without NFC: just the code field, no warning. */}
       {noNfc ? (
-        <>
-          {codeSection}
-          {readerSection}
-        </>
+        codeSection
       ) : (
         <>
           {readerSection}
@@ -376,7 +351,7 @@ export function TapScreen() {
         {(result.kind === "matched" || result.kind === "no-overlap") && (
           <div className="card-tactile rounded-3xl border border-line bg-card p-5 sm:p-6">
             <h2 className="font-display text-2xl">
-              {result.kind === "matched" ? "You matched" : "No overlap yet"}
+              {result.kind === "matched" ? "You matched!" : "No overlap yet"}
             </h2>
 
             {/* Both profiles */}
@@ -460,10 +435,6 @@ export function TapScreen() {
         )}
       </section>
 
-      <p className="text-center text-[13px] text-muted">
-        A tap shares only your name, program and skills. Nothing is shared until
-        you tap.
-      </p>
     </div>
   );
 }

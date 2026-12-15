@@ -27,8 +27,7 @@ export function SmartMatches({
     <section id="matches" aria-labelledby="matches-title" className="scroll-mt-24">
       <SectionHeading
         id="matches-title"
-        title="Your top matches"
-        sub="Ranked by overlap. Every match tells you why."
+        title="Your smart matches"
         action={
           <Link href="/matches" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-maroon underline underline-offset-4">
             All matches

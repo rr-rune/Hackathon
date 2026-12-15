@@ -5,13 +5,13 @@
  * OWNER: Front end · Created by Dang in Step 1 (branch frontend)
  *   Phone/tablet: floating rounded bar at the bottom, lifted above the iOS home
  *                 indicator / Android gesture bar with env(safe-area-inset-bottom).
- *   Desktop (lg): a sticky left sidebar.
+ *   Desktop (lg): a sticky left sidebar with one "Explore" group covering every page,
+ *                 from Home down to Organizations.
  *
- * Every item is a real page. Phones show the five everyday screens in the bottom bar;
- * Directory and Orgs ("Could" features, laptop-first) sit under "Explore" in the
- * sidebar and are linked from the homepage sections on phones.
+ * Phones show the five everyday screens in the bottom bar; Directory and
+ * Organizations are linked from the homepage sections on phones.
  */
-import { Building2, CalendarClock, Handshake, Home, Nfc, UserRound, UsersRound } from "lucide-react";
+import { CalendarClock, Flag, Home, Nfc, Sparkles, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 
 export type NavKey = "home" | "connect" | "matches" | "sessions" | "profile" | "directory" | "orgs";
@@ -21,24 +21,25 @@ type Item = { key: NavKey; label: string; href: string; Icon: typeof Home };
 const main: Item[] = [
   { key: "home", label: "Home", href: "/", Icon: Home },
   { key: "connect", label: "Tap / Connect", href: "/tap", Icon: Nfc },
-  { key: "matches", label: "Matches", href: "/matches", Icon: Handshake },
+  { key: "matches", label: "Matches", href: "/matches", Icon: Sparkles },
   { key: "sessions", label: "Sessions", href: "/sessions", Icon: CalendarClock },
   { key: "profile", label: "My Profile", href: "/profile", Icon: UserRound },
 ];
-const explore: Item[] = [
+const more: Item[] = [
   { key: "directory", label: "Directory", href: "/directory", Icon: UsersRound },
-  { key: "orgs", label: "Orgs", href: "/orgs", Icon: Building2 },
+  { key: "orgs", label: "Organizations", href: "/orgs", Icon: Flag },
 ];
+const all: Item[] = [...main, ...more];
 
 /** Which nav item a URL belongs to. */
 export function navKeyFor(pathname: string): NavKey {
-  const hit = [...main, ...explore].find((i) => i.href !== "/" && pathname.startsWith(i.href));
+  const hit = all.find((i) => i.href !== "/" && pathname.startsWith(i.href));
   return hit?.key ?? "home";
 }
 
-function SideLink({ item: { key, label, href, Icon }, on }: { item: Item; on: boolean }) {
+function SideLink({ item: { label, href, Icon }, on }: { item: Item; on: boolean }) {
   return (
-    <li key={key}>
+    <li>
       <Link
         href={href}
         aria-current={on ? "page" : undefined}
@@ -79,16 +80,13 @@ export function AppNav({ active }: { active: NavKey }) {
         </ul>
       </nav>
 
-      {/* Desktop: sidebar */}
-      <nav aria-label="Main" className="sticky top-20 hidden self-start lg:block">
+      {/* Desktop: sidebar. One Explore group holds every page, Home to Organizations. */}
+      <nav aria-labelledby="explore-label" className="sticky top-20 hidden self-start lg:block">
+        <p id="explore-label" className="mb-2 px-3 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+          Explore
+        </p>
         <ul className="grid gap-1">
-          {main.map((item) => (
-            <SideLink key={item.key} item={item} on={active === item.key} />
-          ))}
-        </ul>
-        <p className="mb-1 mt-5 border-t border-line px-3 pt-4 text-xs font-medium text-muted">Explore</p>
-        <ul className="grid gap-1">
-          {explore.map((item) => (
+          {all.map((item) => (
             <SideLink key={item.key} item={item} on={active === item.key} />
           ))}
         </ul>

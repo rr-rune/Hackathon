@@ -38,7 +38,6 @@ export function SessionsPreview({
       <SectionHeading
         id="sessions-title"
         title="Sessions"
-        sub="Credits move only after both of you sign."
         action={
           all.length > 0 ? (
             <Link href="/sessions" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-maroon underline underline-offset-4">
