@@ -12,7 +12,14 @@ export function SkeletonCards({ count = 2, label }: { count?: number; label: str
     <div role="status" aria-live="polite" className="grid gap-3">
       <span className="sr-only">{label}</span>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="h-28 animate-pulse rounded-2xl border border-line bg-card" />
+        <div key={i} className="skeleton grid h-28 content-center gap-2.5 rounded-2xl p-4">
+          {/* placeholder shapes in the rough layout of a card: avatar + two text lines */}
+          <span className="flex items-center gap-3">
+            <span className="size-10 rounded-full bg-white/70" />
+            <span className="h-3 w-1/3 rounded-full bg-white/70" />
+          </span>
+          <span className="h-3 w-2/3 rounded-full bg-white/60" />
+        </div>
       ))}
     </div>
   );
@@ -32,7 +39,7 @@ export function EmptyState({ title, body, art, action }: { title: string; body: 
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-2xl border border-maroon/30 bg-maroon-50 p-4">
+    <div role="alert" className="shake flex items-start gap-3 rounded-2xl border border-maroon/30 bg-maroon-50 p-4">
       <AlertCircle className="mt-0.5 size-5 shrink-0 text-maroon" aria-hidden="true" />
       <div className="flex-1">
         <p className="text-sm font-semibold text-maroon">Something went wrong</p>

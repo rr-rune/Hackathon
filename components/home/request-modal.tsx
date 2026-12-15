@@ -7,6 +7,8 @@
  * Calls requestSession() in lib/api.ts, which blocks learners with 0 credits
  * (INSUFFICIENT_CREDITS, Section 3 rule 3). Credits only move later, after BOTH confirm.
  */
+import { FeedbackNote } from "@/components/motion/feedback-note";
+import { TextSwap } from "@/components/motion/text-swap";
 import { useState } from "react";
 import { requestSession } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
@@ -86,12 +88,12 @@ export function RequestModal({
             </p>
           )}
           {msg ? (
-            <p role="status" className={`mt-4 rounded-xl p-3 text-sm ${msg.ok ? "bg-teach-bg text-teach-fg" : "bg-maroon-50 text-maroon"}`}>
-              {msg.text}
+            <p role="status" className="mt-4">
+              <FeedbackNote ok={msg.ok} text={msg.text} />
             </p>
           ) : (
             <Button className="mt-4 w-full" onClick={send} disabled={busy || !skill || broke}>
-              {busy ? "Sending…" : `Request ${skill} session`}
+              <TextSwap text={busy ? "Sending…" : `Request ${skill} session`} />
             </Button>
           )}
         </>

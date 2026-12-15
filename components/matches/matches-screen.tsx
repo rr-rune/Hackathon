@@ -16,6 +16,7 @@ import { useAsync } from "@/hooks/use-async";
 import { usePeerModals } from "@/hooks/use-peer-modals";
 import { PeerCard } from "@/components/home/peer-card";
 import { PageHeader } from "@/components/shared/page-header";
+import { AvatarGroup } from "@/components/motion/avatar-group";
 import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
 
 export function MatchesScreen() {
@@ -30,6 +31,16 @@ export function MatchesScreen() {
         eyebrow="Matches"
         title="Who you click with"
         sub="Ranked by skill overlap. Each card says why."
+        action={
+          list.length > 0 ? (
+            <div className="flex items-center gap-3">
+              <AvatarGroup names={list.map((m) => m.student.name)} label={`${list.length} matches: ${list.map((m) => m.student.name).join(", ")}`} />
+              <span className="text-sm font-semibold text-muted">
+                <span className="tabular">{list.length}</span> {list.length === 1 ? "match" : "matches"}
+              </span>
+            </div>
+          ) : undefined
+        }
       />
 
       {matches.status === "loading" && <SkeletonCards count={3} label="Loading your matches" />}
@@ -47,7 +58,7 @@ export function MatchesScreen() {
             }
           />
         ) : (
-          <ol className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <ol className="reveal-in grid grid-cols-1 gap-4 xl:grid-cols-2">
             {list.map((m, i) => {
               const peer = people.find((p) => p.id === m.student.id);
               if (!peer) return null;

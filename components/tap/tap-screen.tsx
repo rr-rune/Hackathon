@@ -38,6 +38,10 @@ import { MiniPass } from "@/components/shared/mini-pass";
 import { firstName } from "@/components/home/match-reason";
 import { MatchNote } from "@/components/shared/match-note";
 import { PageHeader } from "@/components/shared/page-header";
+import { ClearableInput } from "@/components/motion/clearable-input";
+import { SuccessCheck } from "@/components/motion/success-check";
+import { TextSwap } from "@/components/motion/text-swap";
+import { useShake } from "@/components/motion/use-shake";
 
 type Result =
   | { kind: "none" }
@@ -98,6 +102,12 @@ export function TapScreen() {
   };
 
   const nfc = useNfc((tagCode) => lookup(tagCode));
+
+  // Unknown code → the code field shakes once (the message below says why).
+  const [shakeRef, shake] = useShake();
+  useEffect(() => {
+    if (result.kind === "unknown") shake();
+  }, [result, shake]);
 
   // On phones the result lands below the fold: bring it into view when it arrives.
   const resultBox = useRef<HTMLElement>(null);
@@ -233,10 +243,13 @@ export function TapScreen() {
         >
           Student tap code
         </label>
-        <div className="mt-1.5 flex gap-2">
-          <input
+        <div ref={shakeRef} className="mt-1.5 flex gap-2">
+          <ClearableInput
             ref={codeInput}
             id="tap-code"
+            onClear={() => setCode("")}
+            clearLabel="Clear code"
+            aria-invalid={result.kind === "unknown" || undefined}
             autoFocus={focusCode}
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -245,14 +258,16 @@ export function TapScreen() {
             autoComplete="off"
             spellCheck={false}
             aria-describedby="tap-code-hint"
-            className="min-h-12 w-full rounded-xl border border-field bg-card px-3 font-mono text-lg font-bold tracking-wider uppercase"
+            className={`min-h-12 w-full rounded-xl border bg-card px-3 font-mono text-lg font-bold tracking-wider uppercase transition-colors ${
+              result.kind === "unknown" ? "border-maroon ring-2 ring-maroon/20" : "border-field"
+            }`}
           />
           <Button
             type="submit"
             className="min-h-12"
             disabled={!code.trim() || result.kind === "loading"}
           >
-            Connect
+            <TextSwap text={result.kind === "loading" ? "Looking up…" : "Connect"} />
           </Button>
         </div>
         <p id="tap-code-hint" className="mt-1.5 text-sm text-muted">
@@ -350,7 +365,8 @@ export function TapScreen() {
 
         {(result.kind === "matched" || result.kind === "no-overlap") && (
           <div className="card-tactile rounded-3xl border border-line bg-card p-5 sm:p-6">
-            <h2 className="font-display text-2xl">
+            <h2 className="flex items-center gap-2.5 font-display text-2xl">
+              {result.kind === "matched" && <SuccessCheck size={30} className="text-maroon" />}
               {result.kind === "matched" ? "You matched!" : "No overlap yet"}
             </h2>
 
@@ -398,9 +414,9 @@ export function TapScreen() {
                   }
                   disabled={requesting}
                 >
-                  {requesting
-                    ? "Sending request…"
-                    : `Request ${result.match.theyTeachYouWant[0]} session · 1 credit`}
+                  <TextSwap
+                    text={requesting ? "Sending request…" : `Request ${result.match.theyTeachYouWant[0]} session · 1 credit`}
+                  />
                 </Button>
               )}
               <Button

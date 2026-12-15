@@ -8,7 +8,9 @@
  * with the same Confirm button as the Sessions page, and a link to see them all.
  * confirmSession() moves credits only when BOTH sides confirm (Section 3 rule 2).
  */
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { FeedbackNote } from "@/components/motion/feedback-note";
 import { useState } from "react";
 import type { Session } from "@/lib/api";
 import type { StudentWithSkills } from "@/hooks/use-directory";
@@ -40,16 +42,16 @@ export function SessionsPreview({
         title="Sessions"
         action={
           all.length > 0 ? (
-            <Link href="/sessions" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-maroon underline underline-offset-4">
-              All {all.length}
+            <Link href="/sessions" className="link-more inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-maroon">
+              All {all.length} <ArrowRight className="link-more-arrow size-4" aria-hidden="true" />
             </Link>
           ) : undefined
         }
       />
 
       {notice && (
-        <p role="status" className={`mb-3 rounded-xl p-3 text-sm ${notice.ok ? "bg-teach-bg text-teach-fg" : "bg-maroon-50 text-maroon"}`}>
-          {notice.text}
+        <p role="status" className="mb-3">
+          <FeedbackNote ok={notice.ok} text={notice.text} />
         </p>
       )}
 

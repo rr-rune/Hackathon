@@ -59,7 +59,7 @@ export function AppNav({ active }: { active: NavKey }) {
     <>
       {/* Phone / tablet: floating bottom bar */}
       <nav aria-label="Main" className="bottom-safe fixed inset-x-3 z-40 lg:hidden">
-        <ul className="mx-auto flex max-w-md items-stretch justify-between rounded-2xl border border-line bg-card/95 p-1.5 shadow-lg backdrop-blur">
+        <ul className="mx-auto flex max-w-md items-stretch justify-between glass rounded-[1.4rem] p-1.5 shadow-lift">
           {main.map(({ key, label, href, Icon }) => {
             const on = active === key;
             return (
@@ -67,7 +67,7 @@ export function AppNav({ active }: { active: NavKey }) {
                 <Link
                   href={href}
                   aria-current={on ? "page" : undefined}
-                  className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-semibold leading-tight ${
+                  className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 transition-colors duration-200 text-[11px] font-semibold leading-tight ${
                     on ? "bg-maroon text-white" : "text-muted hover:text-ink"
                   }`}
                 >

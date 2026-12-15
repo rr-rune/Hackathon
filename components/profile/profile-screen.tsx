@@ -11,6 +11,9 @@
  *      (DUPLICATE_SKILL and BAD_REQUEST come back as plain sentences)
  * After adding, refresh() reloads every page so new matches appear right away.
  */
+import { ClearableInput } from "@/components/motion/clearable-input";
+import { FeedbackNote } from "@/components/motion/feedback-note";
+import { TextSwap } from "@/components/motion/text-swap";
 import { Plus, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -111,8 +114,11 @@ export function ProfileScreen() {
           <label htmlFor="skill-name" className="mt-3 block text-sm font-semibold leading-6">
             Skill name
           </label>
-          <input
+          <ClearableInput
             id="skill-name"
+            onClear={() => setName("")}
+            clearLabel="Clear skill name"
+            aria-invalid={msg?.ok === false || undefined}
             list="known-skills"
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -145,11 +151,11 @@ export function ProfileScreen() {
           </fieldset>
 
           <Button type="submit" className="mt-4 w-full" disabled={busy}>
-            <Plus className="size-5" aria-hidden="true" /> {busy ? "Adding…" : "Add skill"}
+            <Plus className="size-5" aria-hidden="true" /> <TextSwap text={busy ? "Adding…" : "Add skill"} />
           </Button>
           <p role="status" aria-live="polite" className="empty:hidden">
             {msg && (
-              <span className={`mt-3 block rounded-xl p-3 text-sm ${msg.ok ? "bg-teach-bg text-teach-fg" : "bg-maroon-50 text-maroon"}`}>{msg.text}</span>
+              <FeedbackNote ok={msg.ok} text={msg.text} className="mt-3" />
             )}
           </p>
         </form>
