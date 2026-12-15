@@ -97,7 +97,7 @@ export function ProfileScreen() {
             <div key={t} className="mt-4">
               <p className="font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-muted">{t === "teach" ? "Can teach" : "Want to learn"}</p>
               {items.length === 0 ? (
-                <p className="mt-1 text-sm text-muted">{t === "teach" ? "Nothing yet. Add one below to start earning." : "Nothing yet. What would you like to learn?"}</p>
+                <p className="mt-1 text-sm text-muted">{t === "teach" ? "Nothing yet. Add one below so classmates can find you." : "Nothing yet. What would you like to learn?"}</p>
               ) : (
                 <ul className="mt-1.5 flex flex-wrap gap-1.5">
                   {items.map((s) => (

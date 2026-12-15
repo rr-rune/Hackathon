@@ -25,10 +25,8 @@ export async function POST(request: Request) {
     if (!learner || !people.some((p) => p.id === teacherId)) {
       throw new ApiError("STUDENT_NOT_FOUND", "We couldn't find one of those students.");
     }
-    // Section 3 rule 3: a learner with 0 credits can't request. (Re-checked at completion too.)
-    if (learner.credits < 1) {
-      throw new ApiError("INSUFFICIENT_CREDITS", "You need at least 1 credit. Teach a session to earn one.");
-    }
+    // Dec 15 (approved by rune): peer sessions are free and never move credits,
+    // so there is no credit check here any more. Credits come only from organizations.
 
     const { data, error } = await getDb()
       .from("sessions")

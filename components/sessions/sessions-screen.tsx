@@ -47,7 +47,7 @@ export function SessionsScreen() {
         <PageHeader
           eyebrow="Sessions"
           title="Your session slips"
-          sub="A session costs the learner 1 credit. Credits move only after both of you sign."
+          sub="Peer sessions are free. Both of you sign to mark one completed."
         />
 
         {notice && (

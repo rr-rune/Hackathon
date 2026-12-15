@@ -20,6 +20,7 @@ import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/states";
 import { formatSkill, sameSkill, uniqueSkills } from "@/components/shared/format";
 import { OrgLogo } from "./org-logo";
+import { OrgProgram } from "./org-program";
 
 export function OrgsScreen() {
   const { me: maybeMe } = useApp();
@@ -35,7 +36,7 @@ export function OrgsScreen() {
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6">
-      <PageHeader eyebrow="Organizations" title="Organizations recruiting" sub="Join by what you can do. Skills you already teach are ticked." />
+      <PageHeader eyebrow="Organizations" title="Organizations recruiting" sub="Earn credits by joining a workshop as a tutee or tutor, then redeem them for rewards. Credits come only from organizations." />
 
       {options.length > 0 && (
         <div role="group" aria-label="Filter by skill" className="flex flex-wrap gap-2">
@@ -107,6 +108,9 @@ export function OrgsScreen() {
                       You already teach {fit.map(formatSkill).join(" and ")}.
                     </p>
                   )}
+
+                  {/* Workshops (join as tutee / tutor) and rewards: DEMO of org-issued credits */}
+                  <OrgProgram org={o} />
 
                   {/* Join, bottom right */}
                   <div className="mt-auto flex justify-end pt-5">

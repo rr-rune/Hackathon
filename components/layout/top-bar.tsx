@@ -117,16 +117,12 @@ export function TopBar({
                     {me.credits} <span className="text-base text-muted">{me.credits === 1 ? "credit" : "credits"}</span>
                   </p>
                   <ul className="mt-3 grid gap-1.5 text-sm">
-                    <li>
-                      <span className="font-semibold text-teach-fg">+1</span> when you teach a session
-                    </li>
-                    <li>
-                      <span className="font-semibold text-maroon">−1</span> when you learn from someone
-                    </li>
-                    <li className="text-muted">Credits move only after both of you confirm. No money involved.</li>
+                    <li>Earn credits from organizations: join a workshop as a tutee, or tutor for one.</li>
+                    <li>Redeem them for rewards each organization offers.</li>
+                    <li className="text-muted">Peer sessions between classmates are free and never move credits. No money involved.</li>
                   </ul>
-                  <Link href="/sessions" onClick={close} className="tap mt-3 flex min-h-11 items-center justify-center rounded-xl bg-maroon text-sm font-semibold text-white hover:bg-maroon-600">
-                    See my sessions
+                  <Link href="/orgs" onClick={close} className="tap mt-3 flex min-h-11 items-center justify-center rounded-xl bg-maroon text-sm font-semibold text-white hover:bg-maroon-600">
+                    Workshops &amp; rewards
                   </Link>
                 </>
               )}
@@ -158,7 +154,7 @@ export function TopBar({
                         const other = s.teacher_id === currentId ? s.learner_id : s.teacher_id;
                         return (
                           <li key={s.id}>
-                            <Link href="/sessions" onClick={close} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-canvas">
+                            <Link href="/orgs" onClick={close} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-canvas">
                               <Avatar name={nameOf(other)} size="sm" />
                               <span className="min-w-0 text-sm">
                                 <span className="block truncate font-semibold">Confirm {s.skill_name}</span>

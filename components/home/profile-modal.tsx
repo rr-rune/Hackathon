@@ -79,7 +79,7 @@ export function ProfileModal({
         {peer.bio && <p className="text-[15px] leading-relaxed">{peer.bio}</p>}
 
         <Button className="min-h-12 w-full text-base" onClick={onRequest} disabled={!canTeach}>
-          {canTeach ? "Request a session · 1 credit" : "Nothing to teach yet"}
+          {canTeach ? "Request a free session" : "Nothing to teach yet"}
         </Button>
       </div>
     </Modal>

@@ -376,9 +376,7 @@ export async function requestSession(body: { teacherId: string; learnerId: strin
   const learner = findStudent(body.learnerId);
   if (!teacher || !learner) return fail<{ session: Session }>("STUDENT_NOT_FOUND", "We couldn't find one of those students.");
   if (!body.skillName.trim()) return fail<{ session: Session }>("BAD_REQUEST", "Pick a skill to learn.");
-  // Section 3 rule 3: a learner with 0 credits cannot request a session.
-  if (learner.credits <= 0)
-    return fail<{ session: Session }>("INSUFFICIENT_CREDITS", "You need at least 1 credit. Teach a session to earn one.");
+  // Dec 15: peer sessions are free (credits now come only from organizations).
   const session: Session = {
     id: `ses-${Date.now()}`,
     teacher_id: teacher.id,
@@ -420,20 +418,15 @@ export async function confirmSession(sessionId: string, body: { byStudentId: str
     return fail<Out>("BAD_REQUEST", "Only the teacher or learner can confirm.");
   }
 
-  let creditsMoved = false;
+  // Dec 15 (approved by rune): peer sessions no longer move credits, so friends can't
+  // farm them. Only organizations award credits (workshops/tutoring, see lib/org-credits.ts).
+  const creditsMoved = false;
   if (session.teacher_confirmed_at && session.learner_confirmed_at) {
-    const teacher = findStudent(session.teacher_id);
-    const learner = findStudent(session.learner_id);
-    if (!teacher || !learner) return fail<Out>("STUDENT_NOT_FOUND", "We couldn't find one of those students.");
-    if (learner.credits <= 0) return fail<Out>("INSUFFICIENT_CREDITS", "The learner has no credits left.");
-    teacher.credits += 1;
-    learner.credits -= 1;
     session.status = "completed";
-    creditsMoved = true;
   } else {
     session.status = session.teacher_confirmed_at ? "teacher_confirmed" : "learner_confirmed";
   }
-  return ok<Out>({ session, creditsMoved }, creditsMoved ? "Session completed" : "Confirmed. Waiting for the other side.");
+  return ok<Out>({ session, creditsMoved }, session.status === "completed" ? "Session completed" : "Confirmed. Waiting for the other side.");
 }
 
 /** GET /api/sessions?studentId= */

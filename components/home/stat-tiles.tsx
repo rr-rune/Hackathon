@@ -23,7 +23,7 @@ type Tile = { label: string; value: number; sub: string; href: string; Icon: Luc
 
 export function StatTiles({ stats }: { stats: Stats }) {
   const tiles: Tile[] = [
-    { label: "Credits", value: stats.credits, sub: "Teach +1 · learn −1", href: "/profile", Icon: Coins, tint: "bg-gold-50" },
+    { label: "Credits", value: stats.credits, sub: "Earned from organizations", href: "/orgs", Icon: Coins, tint: "bg-gold-50" },
     { label: "Matches", value: stats.matches, sub: stats.matches === 1 ? "classmate fits you" : "classmates fit you", href: "/matches", Icon: Sparkles, tint: "bg-maroon-50" },
     {
       label: "Needs you",

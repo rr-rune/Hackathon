@@ -23,6 +23,7 @@ import { EmptyState, ErrorState, SkeletonCards } from "@/components/shared/state
 import { ToastProvider } from "@/components/motion/toast";
 import { readDemoSession } from "@/lib/demo-session";
 import { useSpotlight } from "@/components/motion/spotlight";
+import { useOrgLedger } from "@/lib/org-credits";
 import { AppNav, navKeyFor } from "./app-nav";
 import { TopBar } from "./top-bar";
 
@@ -54,14 +55,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Reload the list once we know who you are: a profile created on its first login
   // may not have been in the list fetched a moment earlier.
   const directory = useDirectory(version, LOGIN_REQUIRED ? loggedInId : undefined);
-  const people = directory.data ?? [];
+  const rawPeople = directory.data ?? [];
   // Login mode: always the logged-in student (with fresh credits from the list).
   // Demo mode: the dropdown choice; if that id isn't in the list (real database ids
   // differ from mock ids), fall back to Ana, then to the first student.
-  const me = LOGIN_REQUIRED
-    ? people.find((p) => p.id === loggedInId)
-    : people.find((p) => p.id === studentId) ?? people.find((p) => p.name.toLowerCase().startsWith("ana")) ?? people[0];
-  const myId = me?.id ?? loggedInId ?? studentId;
+  const rawMe = LOGIN_REQUIRED
+    ? rawPeople.find((p) => p.id === loggedInId)
+    : rawPeople.find((p) => p.id === studentId) ?? rawPeople.find((p) => p.name.toLowerCase().startsWith("ana")) ?? rawPeople[0];
+  const myId = rawMe?.id ?? loggedInId ?? studentId;
+
+  // DEMO (Dec 15): credits now come only from organizations. Org credits earned/spent in
+  // this browser (lib/org-credits.ts) are added to my database balance everywhere.
+  const { net: orgNet } = useOrgLedger(myId);
+  const people = orgNet ? rawPeople.map((p) => (p.id === myId ? { ...p, credits: p.credits + orgNet } : p)) : rawPeople;
+  const me = people.find((p) => p.id === rawMe?.id);
 
   // Motion: the cursor-following light on .bento cards, and a short cross-fade + glide
   // of the content whenever the page changes (skipped with "reduce motion").

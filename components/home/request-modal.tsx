@@ -39,18 +39,18 @@ export function RequestModal({
   if (!peer) return <Modal open={false} onClose={onClose} title="">{null}</Modal>;
 
   const isMe = peer.id === me.id;
-  const broke = me.credits < 1; // Section 3 rule 3: 0 credits → can't request
+  const broke = false; // Dec 15: peer sessions are free, so credits never block a request
 
   const send = async () => {
     setBusy(true);
     const res = await requestSession({ teacherId: peer.id, learnerId: me.id, skillName: skill });
     setBusy(false);
-    setMsg({ ok: res.ok, text: res.ok ? `Request sent. ${firstName(peer.name)} needs to confirm, then you confirm. Your credit moves only after both.` : res.message });
+    setMsg({ ok: res.ok, text: res.ok ? `Request sent. ${firstName(peer.name)} needs to confirm, then you confirm. Peer sessions are free.` : res.message });
     if (res.ok) onChanged();
   };
 
   return (
-    <Modal open onClose={onClose} title={`Learn from ${firstName(peer.name)}`} description="Sessions cost 1 learning credit. Nothing moves until you both confirm.">
+    <Modal open onClose={onClose} title={`Learn from ${firstName(peer.name)}`} description="Peer sessions are free. Credits come only from organizations.">
       {isMe ? (
         <p className="text-sm">That’s you! Pick someone else to learn from.</p>
       ) : (
@@ -69,17 +69,9 @@ export function RequestModal({
             ))}
           </select>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
-            <div className="rounded-xl bg-canvas p-3">
-              <p className="text-muted">Cost</p>
-              <p className="font-semibold">1 credit</p>
-            </div>
-            <div className="rounded-xl bg-gold-50 p-3 ring-1 ring-gold/40">
-              <p className="text-muted">Your balance</p>
-              <p className="font-semibold">
-                {me.credits} → {Math.max(0, me.credits - 1)} after you both confirm
-              </p>
-            </div>
+          <div className="mt-4 rounded-xl bg-canvas p-3 text-sm">
+            <p className="text-muted">Cost</p>
+            <p className="font-semibold">Free · no credits move between classmates</p>
           </div>
 
           {broke && !msg && (

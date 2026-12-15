@@ -50,7 +50,7 @@ export function SessionsPanel({
 
   const nameOf = (id: string) => (id === me.id ? "you" : firstName(people.find((p) => p.id === id)?.name ?? "Classmate"));
   const statusLine = (s: Session) => {
-    if (s.status === "completed") return "Completed · credits moved";
+    if (s.status === "completed") return "Completed";
     if (s.status === "cancelled") return "Cancelled";
     const waiting = [!s.teacher_confirmed_at && s.teacher_id, !s.learner_confirmed_at && s.learner_id].filter(Boolean) as string[];
     return `Waiting for ${waiting.map(nameOf).join(" and ")}`;

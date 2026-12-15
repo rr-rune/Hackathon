@@ -8,7 +8,7 @@
  *   - a signature box for the teacher and one for the learner; each gets a small
  *     ink check when that person confirms
  *   - a rubber stamp over the slip: "WAITING FOR ANA" until both have confirmed,
- *     then "VERIFIED & COMPLETED" (that's when credits move: teacher +1, learner −1)
+ *     then "VERIFIED & COMPLETED" (peer sessions are free since Dec 15: no credits move)
  *   - one primary button, "Confirm session happened", only for whoever still has to sign
  *   - when the second signature lands (credits move), a short confetti burst
  *
@@ -43,10 +43,11 @@ export async function confirmAndDescribe(s: Session, myId: string) {
   if (!res.ok) return { ok: false, completed: false, text: res.message };
   return {
     ok: true,
-    completed: !!res.data?.creditsMoved,
-    text: res.data?.creditsMoved
-      ? `Verified. ${s.skill_name} session completed: teacher +1 credit, learner −1 credit.`
-      : "Signed. Credits move once the other side confirms too.",
+    completed: res.data?.session.status === "completed",
+    text:
+      res.data?.session.status === "completed"
+        ? `Verified. ${s.skill_name} session completed. Peer sessions are free, so no credits moved.`
+        : "Signed. Waiting for the other side to confirm.",
   };
 }
 
@@ -86,9 +87,9 @@ export function SessionSlip({
   const waiting = missing(s);
   const waitingLine =
     s.status === "completed"
-      ? "Both signed. Credits moved."
+      ? "Both signed. Session completed."
       : s.status === "cancelled"
-        ? "Cancelled. Kept on record, no credits moved."
+        ? "Cancelled. Kept on record."
         : `Waiting for ${waiting.map((id) => (id === me.id ? "you" : nameOf(id))).join(" and ")}`;
   const stampState = s.status === "completed" ? "verified" : s.status === "cancelled" ? "cancelled" : "waiting";
   // The stamp names who we're waiting on; if it's both, name the other person.
@@ -115,7 +116,7 @@ export function SessionSlip({
       </p>
       <div className="mt-1 min-h-14 pr-32 sm:pr-40">
         <h3 className="font-display text-[1.3rem] leading-tight">{s.skill_name}</h3>
-        <p className="text-sm text-muted">{teaching ? `You teach ${nameOf(s.learner_id)}` : `${nameOf(s.teacher_id)} teaches you`} · 1 credit</p>
+        <p className="text-sm text-muted">{teaching ? `You teach ${nameOf(s.learner_id)}` : `${nameOf(s.teacher_id)} teaches you`} · free</p>
       </div>
 
       {/* The stamp, pressed a little crooked over the corner. Re-stamps when the status changes. */}
