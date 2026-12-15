@@ -77,7 +77,7 @@
 
 ```
 students  (id, name, program, year_level, bio, interests text[], nfc_code unique, credits int default 3,
-           user_id → auth.users, nullable)
+           user_id → auth.users, nullable, card_uid text unique nullable — linked school ID serial)
 skills    (id, student_id → students, name, type 'teach'|'want')   unique(student_id, name, type)
 sessions  (id, teacher_id → students, learner_id → students, skill_name,
            status 'requested'|'teacher_confirmed'|'learner_confirmed'|'completed'|'cancelled',
@@ -85,7 +85,7 @@ sessions  (id, teacher_id → students, learner_id → students, skill_name,
 orgs      (id, name, description, recruiting_skills text[])
 ```
 
-`nfc_code` is the tag serial number or a short manual code. It identifies a student; it is not a password.
+`nfc_code` is the short manual code (typed on the Tap screen). `card_uid` is the serial number of the student's own school ID, saved when they link it (Tap screen, step 1); a tapped ID is looked up by `nfc_code` first, then `card_uid`. Neither is a password. Added by `supabase/card-link.sql`.
 
 ---
 
@@ -108,6 +108,7 @@ Codes: `OK`, `STUDENT_NOT_FOUND`, `SKILL_NOT_FOUND`, `SESSION_NOT_FOUND`, `ALREA
 | GET | `/api/sessions` | `?studentId=` | `{ sessions }` |
 | GET | `/api/orgs` | `?skill=` | `{ orgs }` |
 | GET | `/api/me` | (login cookie) | `{ student }` the logged-in student |
+| GET / POST / DELETE | `/api/me/card` | POST `{ cardUid }` | GET `{ linked, ready }`; link or unlink the logged-in student's school ID |
 | POST | `/api/auth/signup` | `{ email, password, name, program }` | `{ student }` (creates login + student row) |
 
 **Match score (simple):** teach↔want overlap = 3 points each, shared interest = 1, same program = 1.

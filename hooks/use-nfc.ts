@@ -84,7 +84,8 @@ function nfcErrorReason(err: unknown): { status: NfcStatus; reason: string } | n
   return { status: "error", reason: "NFC is turned off or busy. Turn on NFC in Android settings, or enter the code below." };
 }
 
-export function useNfc(onCode: (code: string) => void) {
+/** onCode gets the code read from the tag, plus the tag's raw serial number (for linking your own ID). */
+export function useNfc(onCode: (code: string, serial: string) => void) {
   // Checked once on arrival (no permission needed), so laptops and iPhones are told
   // straight away to use the code field instead of pressing a button that can't work.
   const [status, setStatus] = useState<NfcStatus>(() => (nfcUnavailableReason() ? "unsupported" : "idle"));
@@ -119,7 +120,7 @@ export function useNfc(onCode: (code: string) => void) {
         if (abort.current === controller) abort.current = null;
         setStatus("idle");
         const code = codeFromTag(e);
-        if (code) onCodeRef.current(code);
+        if (code) onCodeRef.current(code, e.serialNumber ?? "");
         else {
           setReason("That tag has nothing PeerLink can read. Enter the code below instead.");
           setStatus("error");

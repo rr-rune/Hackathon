@@ -151,11 +151,11 @@ const qs = (params: Record<string, string | undefined>) => {
  * Error statuses (404, 409...) still carry that JSON, so we read the body either way.
  * If the network or server fails completely we still return the same shape.
  */
-async function call<T>(path: string, init?: { method: "POST"; body: unknown }): Promise<ApiResponse<T>> {
+async function call<T>(path: string, init?: { method: "POST" | "DELETE"; body?: unknown }): Promise<ApiResponse<T>> {
   try {
     const res = await fetchWithTimeout(
       path,
-      init ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(init.body) } : {},
+      init ? { method: init.method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(init.body ?? {}) } : {},
     );
     return (await res.json()) as ApiResponse<T>;
   } catch {
@@ -287,7 +287,8 @@ export async function getStudentByCode(code: string) {
       student: cleanStudent(d.student),
     }));
   await delay(400);
-  const student = db.students.find((s) => same(s.nfc_code, code));
+  const linkedId = mockCardLinks()[code.trim().toUpperCase()]; // a tapped school ID someone linked
+  const student = db.students.find((s) => same(s.nfc_code, code) || s.id === linkedId);
   if (!student) return fail<{ student: Student }>("STUDENT_NOT_FOUND", "That code doesn't belong to any student yet.");
   return ok({ student });
 }
@@ -453,6 +454,61 @@ export async function getMe() {
   const student = mockLoggedInStudent(); // offline: who the prototype login cookie says you are
   if (!student) return fail<{ student: Student }>("BAD_REQUEST", "Please log in first.");
   return ok({ student });
+}
+
+/* ---------- Link your school ID (/api/me/card) ---------- */
+
+/** linked = you linked an ID card; ready = the server has ID linking switched on (card-link.sql). */
+export type CardStatus = { linked: boolean; ready: boolean };
+
+/** Demo mode keeps card links in this browser only: { "04:A2:…": studentId }. */
+const CARD_LINKS_KEY = "peerlink:card-links";
+function mockCardLinks(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(CARD_LINKS_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+function saveMockCardLinks(links: Record<string, string>) {
+  try {
+    localStorage.setItem(CARD_LINKS_KEY, JSON.stringify(links));
+  } catch {
+    // private mode: links last until the tab closes
+  }
+}
+
+/** GET /api/me/card — has the logged-in student linked their ID yet? */
+export async function getCardStatus() {
+  if (await isLive()) return call<CardStatus>("/api/me/card");
+  const me = mockLoggedInStudent();
+  return ok<CardStatus>({ linked: Boolean(me && Object.values(mockCardLinks()).includes(me.id)), ready: true });
+}
+
+/** POST /api/me/card { cardUid } — save the serial number read from YOUR ID card. */
+export async function linkCard(cardUid: string) {
+  if (await isLive()) return call<{ linked: boolean }>("/api/me/card", { method: "POST", body: { cardUid } });
+  await delay();
+  const me = mockLoggedInStudent();
+  if (!me) return fail<{ linked: boolean }>("BAD_REQUEST", "Please log in first.");
+  const uid = cardUid.trim().toUpperCase();
+  const links = mockCardLinks();
+  const owner = links[uid] && links[uid] !== me.id ? findStudent(links[uid]) : undefined;
+  if (owner) return fail<{ linked: boolean }>("BAD_REQUEST", `That ID is already linked to ${owner.name.split(" ")[0]}. Scan your own ID.`);
+  for (const k of Object.keys(links)) if (links[k] === me.id) delete links[k]; // one card per student
+  links[uid] = me.id;
+  saveMockCardLinks(links);
+  return ok({ linked: true }, "ID linked");
+}
+
+/** DELETE /api/me/card — unlink your ID (lost card, or to redo the demo). */
+export async function unlinkCard() {
+  if (await isLive()) return call<{ linked: boolean }>("/api/me/card", { method: "DELETE" });
+  const me = mockLoggedInStudent();
+  const links = mockCardLinks();
+  for (const k of Object.keys(links)) if (links[k] === me?.id) delete links[k];
+  saveMockCardLinks(links);
+  return ok({ linked: false }, "ID unlinked");
 }
 
 /** true when students must log in (default). NEXT_PUBLIC_REQUIRE_LOGIN=false = offline "I am:" dropdown demo. */

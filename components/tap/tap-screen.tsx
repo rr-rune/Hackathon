@@ -25,7 +25,11 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   connectStudents,
+  getCardStatus,
   getStudentByCode,
+  linkCard,
+  unlinkCard,
+  type CardStatus,
   requestSession,
   type Match,
   type Student,
@@ -76,7 +80,12 @@ export function TapScreen() {
       return setResult({
         kind: "unknown",
         code: value,
-        message: found.code === "STUDENT_NOT_FOUND" ? "" : found.message,
+        message:
+          found.code !== "STUDENT_NOT_FOUND"
+            ? found.message
+            : value.includes(":") // a school ID's serial, not a typed code
+              ? "That ID isn\u2019t linked to anyone yet. Ask them to link it on their Tap page first."
+              : "",
       });
     }
     if (found.data.student.id === me.id)
@@ -101,7 +110,47 @@ export function TapScreen() {
     });
   };
 
-  const nfc = useNfc((tagCode) => lookup(tagCode));
+  /* ---------- Step 1: link your own ID before tapping anyone else's ---------- */
+  // null = still checking. ready:false = the server hasn't switched ID linking on
+  // (supabase/card-link.sql not run yet), so tapping works as before.
+  // Kept with the student it belongs to, so switching accounts never shows the last one's status.
+  const [cardState, setCardState] = useState<{ id: string; status: CardStatus } | null>(null);
+  const card = cardState?.id === me.id ? cardState.status : null;
+  const setCard = (status: CardStatus) => setCardState({ id: me.id, status });
+  const [cardMsg, setCardMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const id = me.id;
+    getCardStatus().then((res) => {
+      if (alive) setCardState({ id, status: res.ok && res.data ? res.data : { linked: false, ready: false } });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [me.id]);
+  const mustLink = card !== null && card.ready && !card.linked;
+
+  const linkMine = async (serial: string) => {
+    setCardMsg(null);
+    if (!serial) return setCardMsg({ ok: false, text: "That card has no serial number we can save. Try your school ID." });
+    const res = await linkCard(serial);
+    if (res.ok) {
+      setCard({ linked: true, ready: true });
+      setCardMsg({ ok: true, text: "Done. Now tap a classmate\u2019s ID to see what you can swap." });
+    } else setCardMsg({ ok: false, text: res.message });
+  };
+
+  const unlinkMine = async () => {
+    const res = await unlinkCard();
+    if (res.ok) {
+      setCard({ linked: false, ready: true });
+      setCardMsg(null);
+      setResult({ kind: "none" });
+    }
+  };
+
+  // One reader, two jobs: before linking it reads YOUR card; after, a classmate's.
+  const nfc = useNfc((tagCode, serial) => (mustLink ? linkMine(serial) : lookup(tagCode)));
 
   // Unknown code → the code field shakes once (the message below says why).
   const [shakeRef, shake] = useShake();
@@ -173,9 +222,23 @@ export function TapScreen() {
           : "card-tactile rounded-3xl border border-line bg-card p-5 sm:p-6"
       }
     >
-      <h2 id="reader-title" className="sr-only">
-        NFC reader
-      </h2>
+      {mustLink ? (
+        <div className={noNfc ? "" : "text-center"}>
+          <p className="font-mono text-[12px] font-bold uppercase tracking-[0.12em] text-maroon">Step 1 of 2</p>
+          <h2 id="reader-title" className="mt-1 font-display text-[1.25rem]">
+            Link your ID first
+          </h2>
+          <p className="mt-1 text-[15px] text-muted">
+            {noNfc
+              ? "Linking needs Chrome on an Android phone. Open PeerLink there, or enter a classmate\u2019s code below."
+              : "Scan your own school ID once. After that, a classmate who taps your ID gets your profile."}
+          </p>
+        </div>
+      ) : (
+        <h2 id="reader-title" className="sr-only">
+          NFC reader
+        </h2>
+      )}
       {/* The big "waiting for a tap" picture only where a tap can actually happen */}
       {!noNfc && (
         <div className="relative mx-auto grid h-44 w-full max-w-xs place-items-center">
@@ -206,13 +269,18 @@ export function TapScreen() {
         {scanning && (
           <>
             <p className="font-semibold">
-              Scanning. Hold their ID or sticker to the back of your phone.
+              {mustLink
+                ? "Scanning. Hold YOUR ID to the back of your phone."
+                : "Scanning. Hold their ID to the back of your phone."}
             </p>
             {nfc.reason && <p className="mt-1 text-muted">{nfc.reason}</p>}
           </>
         )}
-        {nfc.status === "idle" && (
+        {nfc.status === "idle" && !cardMsg && !mustLink && (
           <p className="text-muted">Ready when you are.</p>
+        )}
+        {cardMsg && !scanning && (
+          <p className={cardMsg.ok ? "font-semibold text-teach-fg" : "font-semibold text-maroon"}>{cardMsg.text}</p>
         )}
         {(nfc.status === "blocked" || nfc.status === "error") && (
           <p className="text-muted">
@@ -229,9 +297,17 @@ export function TapScreen() {
       ) : nfc.status !== "unsupported" ? (
         <Button className="mt-3 min-h-12 w-full text-base" onClick={nfc.start}>
           <ContactlessMark className="size-5" />{" "}
-          {nfc.status === "idle" ? "Start scanning" : "Try scanning again"}
+          {mustLink ? "Scan my ID" : nfc.status === "idle" ? "Start scanning" : "Try scanning again"}
         </Button>
       ) : null}
+      {card?.linked && !scanning && (
+        <p className={`mt-3 text-sm text-muted ${noNfc ? "" : "text-center"}`}>
+          Your ID is linked.{" "}
+          <button type="button" onClick={unlinkMine} className="font-semibold text-maroon underline underline-offset-2">
+            Unlink
+          </button>
+        </p>
+      )}
     </section>
   );
 
